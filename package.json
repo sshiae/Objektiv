@@ -5,15 +5,18 @@
   "scripts": {
     "start": "expo start",
     "reset-project": "node ./scripts/reset-project.js",
-    "codegen": "graphql-codegen --config codegen.yml",
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "prepare": "husky install"
+    "prepare": "husky install",
+    "codegen": "graphql-codegen --config codegen.js",
+    "codegen:watch": "graphql-codegen --config codegen.js --watch"
   },
   "dependencies": {
-    "@apollo/client": "^4.0.5",
+    "@ant-design/icons-react-native": "^2.3.2",
+    "@ant-design/react-native": "^5.4.3",
+    "@apollo/client": "^4.0.0",
     "@expo/vector-icons": "^15.0.2",
     "@hookform/resolvers": "^5.2.2",
     "@nozbe/watermelondb": "^0.28.0",
@@ -34,6 +37,7 @@
     "expo-linking": "~8.0.8",
     "expo-localization": "~17.0.7",
     "expo-router": "~6.0.7",
+    "expo-secure-store": "~15.0.7",
     "expo-splash-screen": "~31.0.10",
     "expo-status-bar": "~3.0.8",
     "expo-symbols": "~1.0.7",
@@ -64,6 +68,7 @@
     "@graphql-codegen/typescript-operations": "^5.0.0",
     "@graphql-codegen/typescript-react-apollo": "^4.3.3",
     "@types/react": "~19.1.0",
+    "dotenv": "^17.2.2",
     "eslint": "^9.36.0",
     "eslint-config-expo": "~10.0.0",
     "eslint-plugin-react": "^7.37.5",
