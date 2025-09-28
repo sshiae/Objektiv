@@ -1,6 +1,6 @@
 {
   "name": "objektiv",
-  "main": "expo-router/entry",
+  "main": "index.ts",
   "version": "1.0.0",
   "scripts": {
     "start": "expo start",
@@ -36,7 +36,7 @@
     "expo-image": "~3.0.8",
     "expo-linking": "~8.0.8",
     "expo-localization": "~17.0.7",
-    "expo-router": "~6.0.7",
+    "expo-secure-store": "~15.0.7",
     "expo-secure-store": "~15.0.7",
     "expo-splash-screen": "~31.0.10",
     "expo-status-bar": "~3.0.8",
@@ -44,6 +44,8 @@
     "expo-system-ui": "~6.0.7",
     "expo-web-browser": "~15.0.7",
     "graphql": "^16.11.0",
+    "mobx": "^6.15.0",
+    "mobx-react-lite": "^4.1.1",
     "posthog-react-native": "^4.6.1",
     "react": "19.1.0",
     "react-dom": "19.1.0",
@@ -58,7 +60,6 @@
     "react-native-vision-camera": "^4.7.2",
     "react-native-web": "~0.21.0",
     "react-native-worklets": "0.5.1",
-    "zod": "^3.25.76",
     "zustand": "^5.0.8"
   },
   "devDependencies": {
@@ -76,6 +77,7 @@
     "husky": "^9.1.7",
     "jiti": "^2.5.1",
     "lint-staged": "^16.1.6",
+    "prettier": "^3.6.2",
     "typescript": "~5.9.2",
     "typescript-eslint": "^8.44.0"
   },
