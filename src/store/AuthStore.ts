@@ -1,21 +1,20 @@
-import { makeAutoObservable, runInAction } from "mobx";
-import { Mutation, MutationLoginArgs, User } from "../@types/graphql/Schema";
-import { apolloClient } from "../graphql/ApolloClient";
-import LOGIN_MUTATION from "../graphql/mutations/AuthLoginMutation";
+import { makeObservable, runInAction } from "mobx";
+import { User } from "../@types/graphql/Schema";
 import AuthService from "../services/AuthService";
+import BaseStore from "./BaseStore";
 
-class AuthStore {
+class AuthStore extends BaseStore {
   email: string = "";
   password: string = "";
-  loading: boolean = false;
-  networkError: string = "";
   emailError: string = "";
   passwordError: string = "";
   user: User | null = null;
   accessToken: string | null = null;
 
   constructor() {
-    makeAutoObservable(this);
+    super();
+    makeObservable(this);
+    this.initializeAuth();
   }
 
   setEmail = (email: string) => {
@@ -33,7 +32,7 @@ class AuthStore {
   setPassword = (password: string) => {
     this.password = password;
 
-    if (this.password) {
+    if (this.passwordError) {
       this.passwordError = "";
     }
 
@@ -88,23 +87,12 @@ class AuthStore {
       this.startLoading();
       const email = this.email;
       const password = this.password;
-      const res = await apolloClient.mutate<Mutation, MutationLoginArgs>({
-        mutation: LOGIN_MUTATION,
-        variables: { email, password },
-      });
-      const payload = res.data?.login;
-      if (!payload) {
-        throw new Error("Произошла ошибка при попытке авторизоваться");
-      }
 
-      const { accessToken, refreshToken } = payload;
-      const returnedUsed: User = payload.user;
-      await AuthService.saveToken(accessToken, refreshToken ?? null);
-      await AuthService.saveUser(returnedUsed);
+      const result = await AuthService.login(email, password);
 
       runInAction(() => {
-        this.user = returnedUsed;
-        this.accessToken = accessToken;
+        this.user = result.user;
+        this.accessToken = result.accessToken;
       });
     } catch (err: any) {
       this.writeError(err.message);
@@ -116,7 +104,7 @@ class AuthStore {
   signOut = async () => {
     try {
       this.startLoading();
-      await AuthService.clearTokens();
+      await AuthService.logout();
 
       runInAction(() => {
         this.user = null;
@@ -133,23 +121,19 @@ class AuthStore {
     return !!(this.user && this.accessToken);
   }
 
-  startLoading = () => {
-    runInAction(() => {
-      this.clearError();
-      this.loading = true;
-    });
-  };
+  initializeAuth = async () => {
+    try {
+      const authData = await AuthService.getCurrentUser();
 
-  endLoading = () => {
-    runInAction(() => {
-      this.loading = false;
-    });
-  };
-
-  writeError = (error: string | null) => {
-    runInAction(() => {
-      this.networkError = error || "Произошла непредвиденная ошибка";
-    });
+      if (authData) {
+        runInAction(() => {
+          this.accessToken = authData.accessToken;
+          this.user = authData.user;
+        });
+      }
+    } catch (error) {
+      console.log("Error initializing auth:", error);
+    }
   };
 }
 
