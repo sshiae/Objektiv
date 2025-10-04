@@ -1,0 +1,15 @@
+{
+    "keep": {
+        "days": true,
+        "amount": 14
+    },
+    "auditLog": "C:\\Users\\shiae\\Desktop\\objektiv\\logs\\.5f08b9c41812ec5512797304d8c9456c0650248d-audit.json",
+    "files": [
+        {
+            "date": 1759342320415,
+            "name": "C:\\Users\\shiae\\Desktop\\objektiv\\logs\\mcp-puppeteer-2025-10-01.log",
+            "hash": "e543d26c93263db82ec40c394a8847474196550dca26f6f3fbd5f055ba9e202b"
+        }
+    ],
+    "hashType": "sha256"
+}

@@ -1,8 +1,8 @@
 import { Mutation, MutationLoginArgs, User } from "../@types/graphql/Schema";
 import { DEBUG_CONFIG } from "../config/Debug";
 import { apolloClient } from "../graphql/ApolloClient";
-import LOGIN_MUTATION from "../graphql/mutations/AuthLoginMutation";
-import MockAuthService from "./MockAuthService";
+import LOGIN_MUTATION from "../graphql/mutations/AuthMutation";
+import MockAuthService from "./mock/MockAuthService";
 import StorageService from "./StorageService";
 
 export interface AuthResult {

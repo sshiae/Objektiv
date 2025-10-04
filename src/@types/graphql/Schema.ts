@@ -55,4 +55,6 @@ export type User = {
   id: Scalars["ID"]["output"];
   login: Scalars["String"]["output"];
   name: Scalars["String"]["output"];
+  email: Scalars["String"]["output"];
+  password: Scalars["String"]["output"];
 };

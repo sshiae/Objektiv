@@ -5,14 +5,14 @@ import {
   InMemoryCache,
 } from "@apollo/client";
 import { SetContextLink } from "@apollo/client/link/context";
-import AuthService from "../services/AuthService";
+import StorageService from "../services/StorageService";
 
 const httpLink = new HttpLink({
   uri: process.env.GRAPHQL_URL,
 });
 
 const authLink = new SetContextLink(async ({ headers }, _) => {
-  const token = await AuthService.getAccessToken();
+  const token = await StorageService.getAccessToken();
   return {
     headers: {
       headers,

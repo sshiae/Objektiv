@@ -1,7 +1,7 @@
 import React from "react";
 import { TouchableOpacity, TouchableOpacityProps } from "react-native";
-import UIStyles from "../../constants/UI";
-import Text from "./Text";
+import { UIStyles } from "../../constants/UI";
+import Text, { TextVariant } from "./Text";
 
 type ButtonVariant = "primary" | "secondary" | "outline" | "small" | "large";
 
@@ -23,9 +23,10 @@ const Button: React.FC<ButtonProps> = ({
   ...props
 }) => {
   const buttonStyle = UIStyles.button[variant];
-
+  const variantForContent = `${variant}-button` as TextVariant;
   const content =
-    children || (title ? <Text variant="button">{title}</Text> : null);
+    children ||
+    (title ? <Text variant={variantForContent}>{title}</Text> : null);
 
   return (
     <TouchableOpacity

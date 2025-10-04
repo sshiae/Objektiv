@@ -1,16 +1,20 @@
-import {
-  Input as RNInput,
-  InputProps as RNInputProps,
-  Text as RNText,
-} from "@ant-design/react-native";
 import React from "react";
-import { View } from "react-native";
-import UIStyles from "../../constants/UI";
+import { Text, TextInput, View } from "react-native";
+import { UIStyles } from "../../constants/UI";
 
-interface InputProps extends Omit<RNInputProps, "style"> {
+interface InputProps {
+  placeholder?: string;
+  value?: string;
+  onChangeText?: (text: string) => void;
+  onBlur?: () => void;
+  keyboardType?: "default" | "email-address" | "numeric" | "phone-pad";
+  autoCapitalize?: "none" | "sentences" | "words" | "characters";
+  secureTextEntry?: boolean;
+  editable?: boolean;
   error?: string;
   containerStyle?: any;
   style?: any;
+  placeholderTextColor?: string;
 }
 
 const Input: React.FC<InputProps> = ({
@@ -26,7 +30,7 @@ const Input: React.FC<InputProps> = ({
 
   return (
     <View style={[containerStyleFinal, containerStyle]}>
-      <RNInput
+      <TextInput
         style={[UIStyles.input.text, style]}
         placeholderTextColor={
           placeholderTextColor || UIStyles.input.placeholder.color
@@ -34,7 +38,7 @@ const Input: React.FC<InputProps> = ({
         {...props}
       />
       {error && (
-        <RNText style={[UIStyles.text.error, { marginTop: 4 }]}>{error}</RNText>
+        <Text style={[UIStyles.text.error, { marginTop: 4 }]}>{error}</Text>
       )}
     </View>
   );

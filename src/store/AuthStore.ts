@@ -1,4 +1,4 @@
-import { makeObservable, runInAction } from "mobx";
+import { makeObservable, override, runInAction } from "mobx";
 import { User } from "../@types/graphql/Schema";
 import AuthService from "../services/AuthService";
 import BaseStore from "./BaseStore";
@@ -13,11 +13,28 @@ class AuthStore extends BaseStore {
 
   constructor() {
     super();
-    makeObservable(this);
+    makeObservable(this, {
+      email: true,
+      password: true,
+      emailError: true,
+      passwordError: true,
+      user: true,
+      accessToken: true,
+      setEmail: true,
+      setPassword: true,
+      clearError: override,
+      validateEmail: true,
+      validatePassword: true,
+      validate: true,
+      signIn: true,
+      signOut: true,
+      isAuthenticated: true,
+      initializeAuth: true,
+    });
     this.initializeAuth();
   }
 
-  setEmail = (email: string) => {
+  setEmail(email: string) {
     this.email = email;
 
     if (this.emailError) {
@@ -27,9 +44,9 @@ class AuthStore extends BaseStore {
     if (this.networkError) {
       this.networkError = "";
     }
-  };
+  }
 
-  setPassword = (password: string) => {
+  setPassword(password: string) {
     this.password = password;
 
     if (this.passwordError) {
@@ -39,15 +56,15 @@ class AuthStore extends BaseStore {
     if (this.networkError) {
       this.networkError = "";
     }
-  };
+  }
 
-  clearError = () => {
+  clearError() {
     this.networkError = "";
     this.passwordError = "";
     this.emailError = "";
-  };
+  }
 
-  validateEmail = (): boolean => {
+  validateEmail(): boolean {
     const email = this.email.trim();
     if (!email) {
       this.emailError = "Email не может быть пустым";
@@ -60,9 +77,9 @@ class AuthStore extends BaseStore {
     }
     this.emailError = "";
     return true;
-  };
+  }
 
-  validatePassword = (): boolean => {
+  validatePassword(): boolean {
     if (!this.password) {
       this.passwordError = "Пароль не может быть пустым";
       return false;
@@ -73,16 +90,16 @@ class AuthStore extends BaseStore {
     }
     this.passwordError = "";
     return true;
-  };
+  }
 
-  validate = () => {
+  validate() {
     this.clearError();
     const resultValidatedEmail = this.validateEmail();
     const resultValidatedPassword = this.validatePassword();
     return resultValidatedEmail && resultValidatedPassword;
-  };
+  }
 
-  signIn = async () => {
+  async signIn() {
     try {
       this.startLoading();
       const email = this.email;
@@ -99,9 +116,9 @@ class AuthStore extends BaseStore {
     } finally {
       this.endLoading();
     }
-  };
+  }
 
-  signOut = async () => {
+  async signOut() {
     try {
       this.startLoading();
       await AuthService.logout();
@@ -115,13 +132,13 @@ class AuthStore extends BaseStore {
     } finally {
       this.endLoading();
     }
-  };
+  }
 
   get isAuthenticated() {
     return !!(this.user && this.accessToken);
   }
 
-  initializeAuth = async () => {
+  async initializeAuth() {
     try {
       const authData = await AuthService.getCurrentUser();
 
@@ -134,7 +151,7 @@ class AuthStore extends BaseStore {
     } catch (error) {
       console.log("Error initializing auth:", error);
     }
-  };
+  }
 }
 
 export default AuthStore;

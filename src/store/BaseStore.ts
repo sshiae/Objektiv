@@ -5,33 +5,40 @@ class BaseStore {
   networkError: string = "";
 
   constructor() {
-    makeObservable(this);
+    makeObservable(this, {
+      loading: true,
+      networkError: true,
+      startLoading: true,
+      endLoading: true,
+      clearError: true,
+      writeError: true,
+    });
   }
 
-  startLoading = () => {
+  startLoading() {
     runInAction(() => {
       this.clearError();
       this.loading = true;
     });
-  };
+  }
 
-  endLoading = () => {
+  endLoading() {
     runInAction(() => {
       this.loading = false;
     });
-  };
+  }
 
-  clearError = () => {
+  clearError() {
     runInAction(() => {
       this.networkError = "";
     });
-  };
+  }
 
-  writeError = (error: string | null) => {
+  writeError(error: string | null) {
     runInAction(() => {
       this.networkError = error || "Произошла непредвиденная ошибка";
     });
-  };
+  }
 }
 
 export default BaseStore;

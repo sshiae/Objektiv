@@ -1,13 +1,12 @@
-import { Button, Text, View } from "@ant-design/react-native";
+import { Text, View } from "@ant-design/react-native";
 import { useNavigation } from "@react-navigation/native";
-import { observer, useLocalObservable } from "mobx-react-lite";
+import { observer } from "mobx-react-lite";
 import { StyleSheet } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { Button, SafeAreaWrapper } from "../components/UI";
 import { useStore } from "../store";
 
 const MainScreen = observer(() => {
-  const rootStore = useStore();
-  const authStore = useLocalObservable(() => rootStore.authStore);
+  const { authStore } = useStore();
   const navigation = useNavigation();
 
   const handleSignOut = async () => {
@@ -15,18 +14,36 @@ const MainScreen = observer(() => {
     navigation.navigate("Login" as never);
   };
 
+  const handleNavigateToChecks = () => {
+    (navigation as any).navigate("ChecksList");
+  };
+
   return (
-    <SafeAreaView style={styles.container}>
-      <Text style={styles.welcomeText}>Добро пожаловать!</Text>
-      {authStore.user && (
-        <View style={styles.userInfo}>
-          <Text style={styles.userName}>{authStore.user.name}</Text>
-          <Text style={styles.userEmail}>{authStore.user.login}</Text>
+    <SafeAreaWrapper>
+      <View style={styles.container}>
+        <Text style={styles.welcomeText}>Добро пожаловать!</Text>
+        {authStore.user && (
+          <View style={styles.userInfo}>
+            <Text style={styles.userName}>{authStore.user.name}</Text>
+            <Text style={styles.userEmail}>{authStore.user.login}</Text>
+          </View>
+        )}
+        <Text style={styles.description}>Система проверок Objektiv</Text>
+
+        <View style={styles.buttonContainer}>
+          <Button
+            title="Перейти к проверкам"
+            onPress={handleNavigateToChecks}
+            style={styles.checksButton}
+          />
+          <Button
+            title="Выйти"
+            onPress={handleSignOut}
+            style={styles.signOutButton}
+          />
         </View>
-      )}
-      <Text style={styles.description}>Main app PLUG — no features yet</Text>
-      <Button onPress={handleSignOut}>Выйти</Button>
-    </SafeAreaView>
+      </View>
+    </SafeAreaWrapper>
   );
 });
 
@@ -61,9 +78,19 @@ const styles = StyleSheet.create({
   },
   description: {
     fontSize: 16,
-    marginBottom: 20,
+    marginBottom: 30,
     textAlign: "center",
     color: "#666",
+  },
+  buttonContainer: {
+    width: "100%",
+    gap: 16,
+  },
+  checksButton: {
+    marginBottom: 8,
+  },
+  signOutButton: {
+    marginTop: 8,
   },
 });
 
