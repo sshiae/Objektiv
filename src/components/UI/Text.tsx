@@ -1,8 +1,8 @@
 import React from "react";
 import { Text as RNText, TextProps as RNTextProps } from "react-native";
-import UIStyles from "../../constants/UI";
+import { UIStyles } from "../../constants/UI";
 
-type TextVariant =
+export type TextVariant =
   | "h1"
   | "h2"
   | "h3"
@@ -12,7 +12,8 @@ type TextVariant =
   | "caption"
   | "small"
   | "error"
-  | "button";
+  | "primary-button"
+  | "secondary-button";
 
 interface TextProps extends RNTextProps {
   variant?: TextVariant;

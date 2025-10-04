@@ -1,46 +1,119 @@
-import { Mutation, MutationLoginArgs, User } from "../@types/graphql/Schema";
-import { DEBUG_CONFIG } from "../config/Debug";
-import { apolloClient } from "../graphql/ApolloClient";
-import LOGIN_MUTATION from "../graphql/mutations/AuthLoginMutation";
-import MockAuthService from "./MockAuthService";
+import { User } from "../@types/graphql/Schema";
 import StorageService from "./StorageService";
 
 export interface AuthResult {
-  accessToken: string;
-  refreshToken?: string;
-  user: User;
+  token: string;
+  refreshToken: string;
+  userId: number;
+  login: string;
+  name: string;
+  expiresAt: string;
+  refreshTokenExpiresAt: string;
+}
+
+export interface LoginRequest {
+  login: string;
+  password: string;
+  deviceInfo: string;
+}
+
+export interface RefreshRequest {
+  refreshToken: string;
 }
 
 class AuthService {
-  static async login(email: string, password: string): Promise<AuthResult> {
-    let payload;
+  private static readonly BASE_URL =
+    "https://objectiv.dilap.ru/api/mobile/v1/auth";
 
-    if (DEBUG_CONFIG.USE_MOCK_AUTH) {
-      console.log("🔧 Using mock auth service");
-      payload = await MockAuthService.login(email, password);
-    } else {
-      console.log("🌐 Using real GraphQL mutations");
-      const res = await apolloClient.mutate<Mutation, MutationLoginArgs>({
-        mutation: LOGIN_MUTATION,
-        variables: { email, password },
+  static async login(
+    login: string,
+    password: string,
+    deviceInfo: string = "mobile-app",
+  ): Promise<AuthResult> {
+    try {
+      const response = await fetch(`${this.BASE_URL}/login`, {
+        method: "POST",
+        headers: {
+          Accept: "text/plain",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          login,
+          password,
+          deviceInfo,
+        } as LoginRequest),
       });
-      payload = res.data?.login;
-      if (!payload) {
-        throw new Error("Произошла ошибка при попытке авторизоваться");
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(
+          `Ошибка авторизации: ${response.status} - ${errorText}`,
+        );
       }
+
+      const payload: AuthResult = await response.json();
+
+      const user: User = {
+        id: payload.userId.toString(),
+        login: payload.login,
+        name: payload.name,
+        email: payload.login,
+        password: "",
+      };
+
+      await StorageService.saveToken(payload.token, payload.refreshToken);
+      await StorageService.saveUser(user);
+
+      return payload;
+    } catch (error) {
+      console.error("AuthService.login error:", error);
+      throw error;
     }
+  }
 
-    const { accessToken, refreshToken } = payload;
-    const user: User = payload.user;
+  static async refreshToken(): Promise<AuthResult> {
+    try {
+      const refreshToken = await StorageService.getRefreshToken();
+      if (!refreshToken) {
+        throw new Error("Refresh token не найден");
+      }
 
-    await StorageService.saveToken(accessToken, refreshToken ?? null);
-    await StorageService.saveUser(user);
+      const response = await fetch(`${this.BASE_URL}/refresh`, {
+        method: "POST",
+        headers: {
+          Accept: "text/plain",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          refreshToken,
+        } as RefreshRequest),
+      });
 
-    return {
-      accessToken,
-      refreshToken: refreshToken ?? undefined,
-      user,
-    };
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(
+          `Ошибка обновления токена: ${response.status} - ${errorText}`,
+        );
+      }
+
+      const payload: AuthResult = await response.json();
+
+      const user: User = {
+        id: payload.userId.toString(),
+        login: payload.login,
+        name: payload.name,
+        email: payload.login,
+        password: "",
+      };
+
+      await StorageService.saveToken(payload.token, payload.refreshToken);
+      await StorageService.saveUser(user);
+
+      return payload;
+    } catch (error) {
+      console.error("AuthService.refreshToken error:", error);
+      throw error;
+    }
   }
 
   static async logout(): Promise<void> {
@@ -61,6 +134,18 @@ class AuthService {
     }
 
     return null;
+  }
+
+  static async isTokenExpired(): Promise<boolean> {
+    try {
+      const token = await StorageService.getAccessToken();
+      if (!token) return true;
+
+      return false;
+    } catch (error) {
+      console.error("AuthService.isTokenExpired error:", error);
+      return true;
+    }
   }
 }
 

@@ -1,17 +1,16 @@
 import { useNavigation } from "@react-navigation/native";
-import { observer, useLocalObservable } from "mobx-react-lite";
+import { observer } from "mobx-react-lite";
 import React, { useEffect } from "react";
 import { useStore } from "../store";
 
 export const AuthGuard = observer(
   ({ children }: { children: React.ReactNode }) => {
-    const rootStore = useStore();
-    const authStore = useLocalObservable(() => rootStore.authStore);
+    const { authStore } = useStore();
     const navigation = useNavigation();
 
     useEffect(() => {
       if (authStore.isAuthenticated) {
-        navigation.navigate("Main" as never);
+        navigation.navigate("ChecksList" as never);
       } else {
         navigation.navigate("Login" as never);
       }

@@ -103,10 +103,15 @@ export const UIStyles = {
       color: Colors.light.error,
       lineHeight: 20,
     },
-    button: {
+    "primary-button": {
       fontSize: 16,
       fontWeight: "600",
       color: Colors.light.white,
+    },
+    "secondary-button": {
+      fontSize: 16,
+      fontWeight: "600",
+      color: Colors.light.inputText,
     },
   },
 
@@ -130,6 +135,7 @@ export const UIStyles = {
       justifyContent: "center",
       alignItems: "center",
       paddingHorizontal: Spacing.lg,
+      color: Colors.light.textPrimary,
     },
     outline: {
       height: 48,

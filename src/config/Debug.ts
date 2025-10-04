@@ -1,5 +1,5 @@
 export const DEBUG_CONFIG = {
-  USE_MOCK_AUTH: __DEV__,
+  USE_MOCK_AUTH: false, // Отключаем моковые сервисы
   ENABLE_LOGGING: __DEV__,
   ENABLE_DEBUG_PANEL: __DEV__,
 };

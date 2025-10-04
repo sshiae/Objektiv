@@ -1,6 +1,6 @@
 import React from "react";
 import { View, ViewProps } from "react-native";
-import UIStyles from "../../constants/UI";
+import { UIStyles } from "../../constants/UI";
 
 type CardVariant = "default" | "flat";
 

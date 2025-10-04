@@ -20,6 +20,10 @@ class StorageService {
     return SecureStore.getItemAsync(ACCESS_TOKEN_KEY);
   };
 
+  static getRefreshToken = (): Promise<string | null> => {
+    return SecureStore.getItemAsync(REFRESH_TOKEN_KEY);
+  };
+
   static clearTokens = async () => {
     await SecureStore.deleteItemAsync(ACCESS_TOKEN_KEY);
     await SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY);

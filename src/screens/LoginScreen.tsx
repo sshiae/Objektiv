@@ -1,19 +1,17 @@
 import { ActivityIndicator, View } from "@ant-design/react-native";
 import { FontAwesome } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
-import { observer, useLocalObservable } from "mobx-react-lite";
+import { observer } from "mobx-react-lite";
 import React from "react";
 import { KeyboardAvoidingView, Platform, StyleSheet } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import DismissKeyboardView from "../components/DismissKeyboardView";
-import { Alert, Button, Input, Text } from "../components/UI";
+import { Alert, Button, Input, SafeAreaWrapper, Text } from "../components/UI";
 import { DEBUG_CONFIG } from "../config/Debug";
 import { useStore } from "../store";
 
 const LoginScreen = observer(() => {
-  const rootStore = useStore();
-  const authStore = useLocalObservable(() => rootStore.authStore);
-  const navigation = useNavigation();
+  const { authStore } = useStore();
+  const navigation = useNavigation<any>();
 
   const handleSignIn = async () => {
     const isValid = authStore.validate();
@@ -23,13 +21,13 @@ const LoginScreen = observer(() => {
 
     await authStore.signIn();
     if (authStore.isAuthenticated) {
-      navigation.navigate("Main" as never);
+      navigation.replace("ChecksList");
     }
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <DismissKeyboardView>
+    <SafeAreaWrapper>
+      <DismissKeyboardView style={styles.container}>
         <KeyboardAvoidingView
           behavior={Platform.OS === "ios" ? "padding" : "height"}
           style={styles.flex}
@@ -53,23 +51,15 @@ const LoginScreen = observer(() => {
             />
           )}
 
-          {DEBUG_CONFIG.USE_MOCK_AUTH && (
-            <Alert
-              type="info"
-              title="Тестовые аккаунты:"
-              message="test@example.com / 123456\nadmin@example.com / admin123\nuser@example.com / password"
-            />
-          )}
-
           <Input
-            placeholder="Email адрес"
-            keyboardType="email-address"
+            placeholder="Логин"
+            keyboardType="default"
             autoCapitalize="none"
-            value={authStore.email}
-            onChangeText={(t: string) => authStore.setEmail(t)}
-            onBlur={() => authStore.validateEmail()}
+            value={authStore.login}
+            onChangeText={(t: string) => authStore.setLogin(t)}
+            onBlur={() => authStore.validateLogin()}
             editable={!authStore.loading}
-            error={authStore.emailError}
+            error={authStore.loginError}
           />
 
           <Input
@@ -99,7 +89,7 @@ const LoginScreen = observer(() => {
           )}
         </KeyboardAvoidingView>
       </DismissKeyboardView>
-    </SafeAreaView>
+    </SafeAreaWrapper>
   );
 });
 
@@ -108,7 +98,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     paddingHorizontal: 20,
-    paddingTop: 24,
   },
   headerRow: {
     height: 70,

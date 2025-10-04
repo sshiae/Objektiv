@@ -1,5 +1,9 @@
 export { default as Alert } from "./Alert";
+export { default as BottomNavigation } from "./BottomNavigation";
 export { default as Button } from "./Button";
+export { default as Calendar } from "./Calendar";
 export { default as Card } from "./Card";
+export { default as DatePicker } from "./DatePicker";
 export { default as Input } from "./Input";
+export { default as SafeAreaWrapper } from "./SafeAreaWrapper";
 export { default as Text } from "./Text";

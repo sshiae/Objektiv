@@ -3,6 +3,8 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { enableScreens } from "react-native-screens";
 import { AuthGuard } from "./src/navigation/AuthGuard";
 import { RootNavigator } from "./src/navigation/Navigation";
+import { RootStoreProvider } from "./src/store";
+import { rootStore } from "./src/store/RootStore";
 import { initDevTools } from "./src/utils/DevTools";
 
 enableScreens();
@@ -17,11 +19,13 @@ if (__DEV__) {
 export default function App() {
   return (
     <SafeAreaProvider>
-      <NavigationContainer>
-        <AuthGuard>
-          <RootNavigator />
-        </AuthGuard>
-      </NavigationContainer>
+      <RootStoreProvider value={rootStore}>
+        <NavigationContainer>
+          <AuthGuard>
+            <RootNavigator />
+          </AuthGuard>
+        </NavigationContainer>
+      </RootStoreProvider>
     </SafeAreaProvider>
   );
 }
