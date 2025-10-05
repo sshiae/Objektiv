@@ -1,47 +1,67 @@
-import * as SecureStore from "expo-secure-store";
-import { User } from "../@types/graphql/Schema";
+import { Mutation, MutationLoginArgs, User } from "../@types/graphql/Schema";
+import { DEBUG_CONFIG } from "../config/Debug";
+import { apolloClient } from "../graphql/ApolloClient";
+import LOGIN_MUTATION from "../graphql/mutations/AuthMutation";
+import MockAuthService from "./mock/MockAuthService";
+import StorageService from "./StorageService";
 
-const ACCESS_TOKEN_KEY = "access_token";
-const REFRESH_TOKEN_KEY = "refresh_token";
-const USER_KEY = "current_user";
+export interface AuthResult {
+  accessToken: string;
+  refreshToken?: string;
+  user: User;
+}
 
 class AuthService {
-  static saveToken = async (
-    accessToken: string,
-    refreshToken: string | null,
-  ) => {
-    await SecureStore.setItemAsync(ACCESS_TOKEN_KEY, accessToken);
-    if (refreshToken) {
-      await SecureStore.setItemAsync(REFRESH_TOKEN_KEY, refreshToken);
+  static async login(email: string, password: string): Promise<AuthResult> {
+    let payload;
+
+    if (DEBUG_CONFIG.USE_MOCK_AUTH) {
+      console.log("🔧 Using mock auth service");
+      payload = await MockAuthService.login(email, password);
+    } else {
+      console.log("🌐 Using real GraphQL mutations");
+      const res = await apolloClient.mutate<Mutation, MutationLoginArgs>({
+        mutation: LOGIN_MUTATION,
+        variables: { email, password },
+      });
+      payload = res.data?.login;
+      if (!payload) {
+        throw new Error("Произошла ошибка при попытке авторизоваться");
+      }
     }
-  };
 
-  static getAccessToken = (): Promise<string | null> => {
-    return SecureStore.getItemAsync(ACCESS_TOKEN_KEY);
-  };
+    const { accessToken, refreshToken } = payload;
+    const user: User = payload.user;
 
-  static clearTokens = async () => {
-    await SecureStore.deleteItemAsync(ACCESS_TOKEN_KEY);
-    await SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY);
-    await SecureStore.deleteItemAsync(USER_KEY);
-  };
+    await StorageService.saveToken(accessToken, refreshToken ?? null);
+    await StorageService.saveUser(user);
 
-  static saveUser = async (user: User) => {
-    try {
-      await SecureStore.setItemAsync(USER_KEY, JSON.stringify(user));
-    } catch (e) {
-      // TODO: залогировать
+    return {
+      accessToken,
+      refreshToken: refreshToken ?? undefined,
+      user,
+    };
+  }
+
+  static async logout(): Promise<void> {
+    await StorageService.clearTokens();
+  }
+
+  static async getCurrentUser(): Promise<{
+    accessToken: string;
+    user: User;
+  } | null> {
+    const [accessToken, user] = await Promise.all([
+      StorageService.getAccessToken(),
+      StorageService.getUser(),
+    ]);
+
+    if (accessToken && user) {
+      return { accessToken, user };
     }
-  };
 
-  static getUser = async (): Promise<User | null> => {
-    try {
-      const raw = await SecureStore.getItemAsync(USER_KEY);
-      return raw ? JSON.parse(raw) : null;
-    } catch {
-      return null;
-    }
-  };
+    return null;
+  }
 }
 
 export default AuthService;

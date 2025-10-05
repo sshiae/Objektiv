@@ -1,24 +1,40 @@
-import { makeAutoObservable, runInAction } from "mobx";
-import { Mutation, MutationLoginArgs, User } from "../@types/graphql/Schema";
-import { apolloClient } from "../graphql/ApolloClient";
-import LOGIN_MUTATION from "../graphql/mutations/AuthLoginMutation";
+import { makeObservable, override, runInAction } from "mobx";
+import { User } from "../@types/graphql/Schema";
 import AuthService from "../services/AuthService";
+import BaseStore from "./BaseStore";
 
-class AuthStore {
+class AuthStore extends BaseStore {
   email: string = "";
   password: string = "";
-  loading: boolean = false;
-  networkError: string = "";
   emailError: string = "";
   passwordError: string = "";
   user: User | null = null;
   accessToken: string | null = null;
 
   constructor() {
-    makeAutoObservable(this);
+    super();
+    makeObservable(this, {
+      email: true,
+      password: true,
+      emailError: true,
+      passwordError: true,
+      user: true,
+      accessToken: true,
+      setEmail: true,
+      setPassword: true,
+      clearError: override,
+      validateEmail: true,
+      validatePassword: true,
+      validate: true,
+      signIn: true,
+      signOut: true,
+      isAuthenticated: true,
+      initializeAuth: true,
+    });
+    this.initializeAuth();
   }
 
-  setEmail = (email: string) => {
+  setEmail(email: string) {
     this.email = email;
 
     if (this.emailError) {
@@ -28,27 +44,27 @@ class AuthStore {
     if (this.networkError) {
       this.networkError = "";
     }
-  };
+  }
 
-  setPassword = (password: string) => {
+  setPassword(password: string) {
     this.password = password;
 
-    if (this.password) {
+    if (this.passwordError) {
       this.passwordError = "";
     }
 
     if (this.networkError) {
       this.networkError = "";
     }
-  };
+  }
 
-  clearError = () => {
+  clearError() {
     this.networkError = "";
     this.passwordError = "";
     this.emailError = "";
-  };
+  }
 
-  validateEmail = (): boolean => {
+  validateEmail(): boolean {
     const email = this.email.trim();
     if (!email) {
       this.emailError = "Email не может быть пустым";
@@ -61,9 +77,9 @@ class AuthStore {
     }
     this.emailError = "";
     return true;
-  };
+  }
 
-  validatePassword = (): boolean => {
+  validatePassword(): boolean {
     if (!this.password) {
       this.passwordError = "Пароль не может быть пустым";
       return false;
@@ -74,49 +90,38 @@ class AuthStore {
     }
     this.passwordError = "";
     return true;
-  };
+  }
 
-  validate = () => {
+  validate() {
     this.clearError();
     const resultValidatedEmail = this.validateEmail();
     const resultValidatedPassword = this.validatePassword();
     return resultValidatedEmail && resultValidatedPassword;
-  };
+  }
 
-  signIn = async () => {
+  async signIn() {
     try {
       this.startLoading();
       const email = this.email;
       const password = this.password;
-      const res = await apolloClient.mutate<Mutation, MutationLoginArgs>({
-        mutation: LOGIN_MUTATION,
-        variables: { email, password },
-      });
-      const payload = res.data?.login;
-      if (!payload) {
-        throw new Error("Произошла ошибка при попытке авторизоваться");
-      }
 
-      const { accessToken, refreshToken } = payload;
-      const returnedUsed: User = payload.user;
-      await AuthService.saveToken(accessToken, refreshToken ?? null);
-      await AuthService.saveUser(returnedUsed);
+      const result = await AuthService.login(email, password);
 
       runInAction(() => {
-        this.user = returnedUsed;
-        this.accessToken = accessToken;
+        this.user = result.user;
+        this.accessToken = result.accessToken;
       });
     } catch (err: any) {
       this.writeError(err.message);
     } finally {
       this.endLoading();
     }
-  };
+  }
 
-  signOut = async () => {
+  async signOut() {
     try {
       this.startLoading();
-      await AuthService.clearTokens();
+      await AuthService.logout();
 
       runInAction(() => {
         this.user = null;
@@ -127,30 +132,26 @@ class AuthStore {
     } finally {
       this.endLoading();
     }
-  };
+  }
 
   get isAuthenticated() {
     return !!(this.user && this.accessToken);
   }
 
-  startLoading = () => {
-    runInAction(() => {
-      this.clearError();
-      this.loading = true;
-    });
-  };
+  async initializeAuth() {
+    try {
+      const authData = await AuthService.getCurrentUser();
 
-  endLoading = () => {
-    runInAction(() => {
-      this.loading = false;
-    });
-  };
-
-  writeError = (error: string | null) => {
-    runInAction(() => {
-      this.networkError = error || "Произошла непредвиденная ошибка";
-    });
-  };
+      if (authData) {
+        runInAction(() => {
+          this.accessToken = authData.accessToken;
+          this.user = authData.user;
+        });
+      }
+    } catch (error) {
+      console.log("Error initializing auth:", error);
+    }
+  }
 }
 
 export default AuthStore;
