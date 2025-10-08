@@ -47,7 +47,6 @@ class CheckCompletionStore extends BaseStore {
     this.completeReview();
   }
 
-  // Initialize data loading
   initialize() {
     if (this.reviewId && !this.isCompleted) {
       this.completeReview();

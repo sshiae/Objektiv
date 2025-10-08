@@ -1,29 +1,26 @@
 import { makeObservable, override, runInAction } from "mobx";
-import { User } from "../@types/graphql/Schema";
 import AuthService from "../services/AuthService";
 import BaseStore from "./BaseStore";
 
 class AuthStore extends BaseStore {
-  email: string = "";
+  login: string = "";
   password: string = "";
-  emailError: string = "";
+  loginError: string = "";
   passwordError: string = "";
-  user: User | null = null;
   accessToken: string | null = null;
 
   constructor() {
     super();
     makeObservable(this, {
-      email: true,
+      login: true,
       password: true,
-      emailError: true,
+      loginError: true,
       passwordError: true,
-      user: true,
       accessToken: true,
-      setEmail: true,
+      setLogin: true,
       setPassword: true,
       clearError: override,
-      validateEmail: true,
+      validateLogin: true,
       validatePassword: true,
       validate: true,
       signIn: true,
@@ -34,11 +31,11 @@ class AuthStore extends BaseStore {
     this.initializeAuth();
   }
 
-  setEmail(email: string) {
-    this.email = email;
+  setLogin(login: string) {
+    this.login = login;
 
-    if (this.emailError) {
-      this.emailError = "";
+    if (this.loginError) {
+      this.loginError = "";
     }
 
     if (this.networkError) {
@@ -61,21 +58,16 @@ class AuthStore extends BaseStore {
   clearError() {
     this.networkError = "";
     this.passwordError = "";
-    this.emailError = "";
+    this.loginError = "";
   }
 
-  validateEmail(): boolean {
-    const email = this.email.trim();
-    if (!email) {
-      this.emailError = "Email не может быть пустым";
+  validateLogin(): boolean {
+    const login = this.login.trim();
+    if (!login) {
+      this.loginError = "Логин не может быть пустым";
       return false;
     }
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
-      this.emailError = "Неверный формат email";
-      return false;
-    }
-    this.emailError = "";
+    this.loginError = "";
     return true;
   }
 
@@ -94,22 +86,21 @@ class AuthStore extends BaseStore {
 
   validate() {
     this.clearError();
-    const resultValidatedEmail = this.validateEmail();
+    const resultValidatedLogin = this.validateLogin();
     const resultValidatedPassword = this.validatePassword();
-    return resultValidatedEmail && resultValidatedPassword;
+    return resultValidatedLogin && resultValidatedPassword;
   }
 
   async signIn() {
     try {
       this.startLoading();
-      const email = this.email;
+      const login = this.login;
       const password = this.password;
 
-      const result = await AuthService.login(email, password);
+      const result = await AuthService.login(login, password);
 
       runInAction(() => {
-        this.user = result.user;
-        this.accessToken = result.accessToken;
+        this.accessToken = result.token;
       });
     } catch (err: any) {
       this.writeError(err.message);
@@ -124,7 +115,6 @@ class AuthStore extends BaseStore {
       await AuthService.logout();
 
       runInAction(() => {
-        this.user = null;
         this.accessToken = null;
       });
     } catch (err: any) {
@@ -135,7 +125,7 @@ class AuthStore extends BaseStore {
   }
 
   get isAuthenticated() {
-    return !!(this.user && this.accessToken);
+    return !!this.accessToken;
   }
 
   async initializeAuth() {
@@ -145,7 +135,6 @@ class AuthStore extends BaseStore {
       if (authData) {
         runInAction(() => {
           this.accessToken = authData.accessToken;
-          this.user = authData.user;
         });
       }
     } catch (error) {

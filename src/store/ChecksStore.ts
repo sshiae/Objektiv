@@ -1,6 +1,6 @@
 import { makeObservable, runInAction } from "mobx";
 import { Review, ReviewStatus } from "../@types/graphql/CheckTypes";
-import MockChecksService from "../services/mock/MockChecksService";
+import ChecksService from "../services/ChecksService";
 import BaseStore from "./BaseStore";
 
 class ChecksStore extends BaseStore {
@@ -29,11 +29,13 @@ class ChecksStore extends BaseStore {
       this.startLoading();
 
       const filter =
-        this.selectedFilter === "all" ? {} : { status: this.selectedFilter };
-      const reviews = await MockChecksService.getReviews(filter);
+        this.selectedFilter === "all"
+          ? undefined
+          : { status: this.selectedFilter };
+      const result = await ChecksService.getReviews(filter);
 
       runInAction(() => {
-        this.reviews = reviews;
+        this.reviews = result?.nodes ?? [];
       });
     } catch (err: any) {
       this.writeError(err.message || "Ошибка загрузки данных");
@@ -42,11 +44,10 @@ class ChecksStore extends BaseStore {
     }
   }
 
-  retry() {
+  retry = () => {
     this.loadReviews();
-  }
+  };
 
-  // Initialize data loading
   initialize() {
     this.loadReviews();
   }

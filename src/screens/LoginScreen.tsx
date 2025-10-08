@@ -11,7 +11,7 @@ import { useStore } from "../store";
 
 const LoginScreen = observer(() => {
   const { authStore } = useStore();
-  const navigation = useNavigation();
+  const navigation = useNavigation<any>();
 
   const handleSignIn = async () => {
     const isValid = authStore.validate();
@@ -21,7 +21,7 @@ const LoginScreen = observer(() => {
 
     await authStore.signIn();
     if (authStore.isAuthenticated) {
-      navigation.navigate("Main" as never);
+      navigation.replace("ChecksList");
     }
   };
 
@@ -51,23 +51,15 @@ const LoginScreen = observer(() => {
             />
           )}
 
-          {DEBUG_CONFIG.USE_MOCK_AUTH && (
-            <Alert
-              type="info"
-              title="Тестовые аккаунты:"
-              message="test@example.com / 123456\nadmin@example.com / admin123\nuser@example.com / password"
-            />
-          )}
-
           <Input
-            placeholder="Email адрес"
-            keyboardType="email-address"
+            placeholder="Логин"
+            keyboardType="default"
             autoCapitalize="none"
-            value={authStore.email}
-            onChangeText={(t: string) => authStore.setEmail(t)}
-            onBlur={() => authStore.validateEmail()}
+            value={authStore.login}
+            onChangeText={(t: string) => authStore.setLogin(t)}
+            onBlur={() => authStore.validateLogin()}
             editable={!authStore.loading}
-            error={authStore.emailError}
+            error={authStore.loginError}
           />
 
           <Input

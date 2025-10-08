@@ -1,3 +1,4 @@
+import { Ionicons } from "@expo/vector-icons";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { observer } from "mobx-react-lite";
 import React, { useEffect } from "react";
@@ -9,7 +10,7 @@ import { rootStore } from "../store/RootStore";
 
 const CheckCompletionScreen: React.FC = observer(() => {
   const route = useRoute();
-  const navigation = useNavigation();
+  const navigation = useNavigation<any>();
   const { reviewId } = route.params as {
     reviewId: number;
   };
@@ -22,7 +23,7 @@ const CheckCompletionScreen: React.FC = observer(() => {
   }, [reviewId, checkCompletionStore]);
 
   const handleReturnToChecks = () => {
-    navigation.navigate("ChecksList" as never);
+    navigation.replace("ChecksList");
   };
 
   if (checkCompletionStore.networkError) {
@@ -63,7 +64,7 @@ const CheckCompletionScreen: React.FC = observer(() => {
           {/* Success Icon */}
           <View style={styles.successIconContainer}>
             <View style={styles.successIcon}>
-              <Text style={styles.successCheckmark}>✓</Text>
+              <Ionicons name="checkmark" size={60} color={Colors.light.white} />
             </View>
           </View>
 
@@ -120,11 +121,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     ...Shadows.lg,
-  },
-  successCheckmark: {
-    fontSize: 48,
-    color: Colors.light.white,
-    fontWeight: "bold",
   },
   successTitle: {
     textAlign: "center",

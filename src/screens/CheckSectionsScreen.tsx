@@ -17,7 +17,7 @@ import { useStore } from "../store";
 const CheckSectionsScreen = observer(() => {
   const { checkSectionsStore } = useStore();
   const route = useRoute();
-  const navigation = useNavigation();
+  const navigation = useNavigation<any>();
   const { reviewId, reviewTitle } = route.params as {
     reviewId: number;
     reviewTitle: string;
@@ -29,7 +29,7 @@ const CheckSectionsScreen = observer(() => {
   }, [checkSectionsStore, reviewId, reviewTitle]);
 
   const handleSectionPress = (section: ReviewSection) => {
-    (navigation as any).navigate("CheckStep", {
+    navigation.navigate("CheckStep", {
       reviewId,
       sectionId: section.id,
       stepIndex: 0,
@@ -49,7 +49,7 @@ const CheckSectionsScreen = observer(() => {
           </Text>
           <View style={styles.progressContainer}>
             <Text variant="body" style={styles.progressText}>
-              {item.completed_steps}/{item.total_steps}
+              {item.completedSteps}/{item.totalSteps}
             </Text>
           </View>
         </View>

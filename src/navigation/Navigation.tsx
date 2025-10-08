@@ -5,22 +5,19 @@ import CheckSectionsScreen from "../screens/CheckSectionsScreen";
 import ChecksListScreen from "../screens/ChecksListScreen";
 import CheckStepScreen from "../screens/CheckStepScreen";
 import LoginScreen from "../screens/LoginScreen";
-import MainScreen from "../screens/MainScreen";
 
 export const Stack = createNativeStackNavigator();
 
 export const RootNavigator = () => {
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <Stack.Navigator
+      screenOptions={{ headerShown: false }}
+      initialRouteName="Login"
+    >
       <Stack.Screen
         name="Login"
         component={LoginScreen}
         options={{ title: "Вход" }}
-      />
-      <Stack.Screen
-        name="Main"
-        component={MainScreen}
-        options={{ title: "Главная" }}
       />
       <Stack.Screen
         name="ChecksList"

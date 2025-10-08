@@ -18,7 +18,7 @@ import { useStore } from "../store";
 const CheckStepScreen = observer(() => {
   const { checkStepStore } = useStore();
   const route = useRoute();
-  const navigation = useNavigation();
+  const navigation = useNavigation<any>();
   const { reviewId, sectionId, stepIndex } = route.params as {
     reviewId: number;
     sectionId: number;
@@ -44,13 +44,13 @@ const CheckStepScreen = observer(() => {
       // await checkStepStore.saveStepData();
 
       if (stepIndex < checkStepStore.totalSteps - 1) {
-        (navigation as any).navigate("CheckStep", {
+        navigation.navigate("CheckStep", {
           reviewId,
           sectionId,
           stepIndex: stepIndex + 1,
         });
       } else {
-        (navigation as any).navigate("CheckCompletion", { reviewId });
+        navigation.navigate("CheckCompletion", { reviewId });
       }
     } catch (error) {
       console.error("Ошибка при переходе на следующий шаг:", error);
@@ -59,7 +59,7 @@ const CheckStepScreen = observer(() => {
 
   const handleBack = () => {
     if (stepIndex > 0) {
-      (navigation as any).navigate("CheckStep", {
+      navigation.navigate("CheckStep", {
         reviewId,
         sectionId,
         stepIndex: stepIndex - 1,
@@ -175,7 +175,7 @@ const CheckStepScreen = observer(() => {
               type={field.type as any}
               title={field.title}
               parameters={field.parameters}
-              isRequired={field.is_required}
+              isRequired={field.isRequired}
               value={checkStepStore.formData[field.id]}
               onChange={(value) =>
                 handleFieldChange(field.id.toString(), value)

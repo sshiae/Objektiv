@@ -18,34 +18,35 @@ import {
 } from "../components/UI";
 import Colors from "../constants/Colors";
 import { BorderRadius, Spacing } from "../constants/UI";
+import ChecksService from "../services/ChecksService";
 import { useStore } from "../store";
 
 const statusFilters: { key: ReviewStatus | "all"; label: string }[] = [
   { key: "all", label: "Все" },
-  { key: "Assigned", label: "Назначена" },
-  { key: "In progress", label: "В работе" },
-  { key: "Uploading", label: "Загружается" },
-  { key: "Ready for review", label: "Готова к проверке" },
-  { key: "Rejected", label: "Отклонено" },
-  { key: "Approved", label: "Принято" },
-  { key: "Under revision", label: "На доработку" },
+  { key: "requested", label: "Назначена" },
+  { key: "in_progress", label: "В работе" },
+  { key: "uploading", label: "Загружается" },
+  { key: "uploaded", label: "Готова к проверке" },
+  { key: "denied", label: "Отклонено" },
+  { key: "confirmed", label: "Принято" },
+  { key: "returned", label: "На доработку" },
 ];
 
 const getStatusColor = (status: ReviewStatus): string => {
   switch (status) {
-    case "Assigned":
+    case "requested":
       return "#fbbf24"; // yellow
-    case "In progress":
+    case "in_progress":
       return "#10b981"; // green
-    case "Uploading":
+    case "uploading":
       return "#3b82f6"; // blue
-    case "Ready for review":
+    case "uploaded":
       return "#8b5cf6"; // purple
-    case "Rejected":
+    case "denied":
       return "#ef4444"; // red
-    case "Approved":
+    case "confirmed":
       return "#10b981"; // green
-    case "Under revision":
+    case "returned":
       return "#f59e0b"; // orange
     default:
       return "#6b7280"; // gray
@@ -54,19 +55,19 @@ const getStatusColor = (status: ReviewStatus): string => {
 
 const getStatusLabel = (status: ReviewStatus): string => {
   switch (status) {
-    case "Assigned":
+    case "requested":
       return "Назначена";
-    case "In progress":
+    case "in_progress":
       return "В работе";
-    case "Uploading":
+    case "uploading":
       return "Загружается";
-    case "Ready for review":
+    case "uploaded":
       return "Готова к проверке";
-    case "Rejected":
+    case "denied":
       return "Отклонено";
-    case "Approved":
+    case "confirmed":
       return "Принято";
-    case "Under revision":
+    case "returned":
       return "На доработку";
     default:
       return status;
@@ -89,7 +90,7 @@ const CheckItem: React.FC<CheckItemProps> = ({ review, onPress }) => {
           {review.template?.title}
         </Text>
         <Text variant="body" style={styles.checkDescription}>
-          {review.object?.object_type?.title}
+          {review.object?.objectType?.title}
         </Text>
         <View style={styles.statusContainer}>
           <View style={[styles.statusBadge, { backgroundColor: statusColor }]}>
@@ -105,17 +106,47 @@ const CheckItem: React.FC<CheckItemProps> = ({ review, onPress }) => {
 
 const ChecksListScreen = observer(() => {
   const { checksStore } = useStore();
-  const navigation = useNavigation();
+  const navigation = useNavigation<any>();
 
   useEffect(() => {
     checksStore.initialize();
   }, [checksStore]);
 
-  const handleCheckPress = (review: Review) => {
-    (navigation as any).navigate("CheckSections", {
-      reviewId: review.id,
-      reviewTitle: review.template?.title,
-    });
+  const handleCheckPress = async (review: Review) => {
+    try {
+      const reviewData = await ChecksService.getReviewById(review.id);
+      if (!reviewData) {
+        return;
+      }
+
+      if (reviewData.template?.steps && reviewData.template.steps.length > 0) {
+        const steps = reviewData.template.steps;
+        const hasParentSteps = steps.some(
+          (step) => step.parentReviewTemplateStepId,
+        );
+
+        if (hasParentSteps) {
+          navigation.navigate("CheckSections", {
+            reviewId: review.id,
+            reviewTitle: review.template?.title,
+          });
+        } else {
+          navigation.navigate("CheckStep", {
+            reviewId: review.id,
+            sectionId: 0,
+            stepIndex: 0,
+          });
+        }
+      } else if (reviewData.steps && reviewData.steps.length > 0) {
+        navigation.navigate("CheckStep", {
+          reviewId: review.id,
+          sectionId: 0,
+          stepIndex: 0,
+        });
+      }
+    } catch (error) {
+      console.error("Ошибка при загрузке данных проверки:", error);
+    }
   };
 
   const renderFilterButton = (filter: {

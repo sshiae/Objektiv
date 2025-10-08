@@ -10,7 +10,7 @@ export const AuthGuard = observer(
 
     useEffect(() => {
       if (authStore.isAuthenticated) {
-        navigation.navigate("Main" as never);
+        navigation.navigate("ChecksList" as never);
       } else {
         navigation.navigate("Login" as never);
       }

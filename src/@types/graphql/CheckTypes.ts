@@ -1,11 +1,11 @@
 export type ReviewStatus =
-  | "Assigned"
-  | "In progress"
-  | "Uploading"
-  | "Ready for review"
-  | "Rejected"
-  | "Approved"
-  | "Under revision";
+  | "requested"
+  | "in_progress"
+  | "uploading"
+  | "uploaded"
+  | "confirmed"
+  | "denied"
+  | "returned";
 
 export type FieldType =
   | "file"
@@ -20,23 +20,50 @@ export type FieldType =
 export interface Review {
   id: number;
   uuid: string;
-  template_id: number;
+  templateId: number;
   status: ReviewStatus;
-  user_id?: number;
-  object_id: number;
-  parent_review_id?: number;
-  created_at: string;
-  updated_at: string;
+  userId?: number;
+  objectId: number;
+  parentReviewId?: number;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt?: string;
   template?: ReviewTemplate;
   object?: Object;
   steps?: ReviewStep[];
+  childReviews?: Review[];
+  locations?: Location[];
+  parentReview?: Review;
+  userReviews?: UserReview[];
+}
+
+export interface Location {
+  id: number;
+  reviewId: number;
+  latitude: number;
+  longitude: number;
+  accuracy?: number;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt?: string;
+}
+
+export interface UserReview {
+  reviewId: number;
+  userId: number;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt?: string;
 }
 
 export interface ReviewTemplate {
   id: number;
   title: string;
   type: string;
-  branch_uuid: string;
+  branchUuid: string;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt?: string;
   steps?: ReviewTemplateStep[];
 }
 
@@ -44,57 +71,63 @@ export interface ReviewTemplateStep {
   id: number;
   title: string;
   description: string;
-  branch_uuid: string;
+  branchUuid: string;
   comment?: string;
-  parent_review_template_step_id?: number;
-  template_id: number;
-  created_at: string;
-  updated_at: string;
+  parentReviewTemplateStepId?: number;
+  templateId: number;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt?: string;
   fields?: ReviewTemplateField[];
 }
 
 export interface ReviewTemplateField {
   id: number;
   title: string;
-  branch_uuid: string;
-  template_id: number;
+  branchUuid: string;
+  templateId: number;
   type: FieldType;
   parameters: FieldParameters;
-  is_required: boolean;
-  created_at: string;
-  updated_at: string;
+  isRequired: boolean;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt?: string;
 }
 
 export interface ReviewStep {
   id: number;
-  review_id: number;
-  review_template_step_id: number;
+  reviewId: number;
+  reviewTemplateStepId: number;
   data: any;
-  created_at: string;
-  updated_at: string;
-  template_step?: ReviewTemplateStep;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt?: string;
+  templateStep?: ReviewTemplateStep;
 }
 
 export interface Object {
   id: number;
-  object_type_id: number;
+  objectTypeId: number;
   properties: any;
-  created_at: string;
-  updated_at: string;
-  object_type?: ObjectType;
+  title?: string;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt?: string;
+  objectType?: ObjectType;
 }
 
 export interface ObjectType {
   id: number;
   title: string;
-  title_template: string;
-  created_at: string;
-  updated_at: string;
+  titleTemplate: string;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt?: string;
 }
 
 export interface FieldParameters {
   // Для file типа
-  file_type?: {
+  fileType?: {
     photo?: {
       max: number;
       min: number;
@@ -102,14 +135,14 @@ export interface FieldParameters {
     video?: {
       max: number;
       min: number;
-      duration_min?: number;
-      duration_max?: number;
+      durationMin?: number;
+      durationMax?: number;
     };
   };
 
   // Для select типа
-  max_select?: number;
-  min_select?: number;
+  maxSelect?: number;
+  minSelect?: number;
   options?: {
     uuid: string;
     title: string;
@@ -117,6 +150,7 @@ export interface FieldParameters {
 
   // Для string типа
   regexp?: string;
+  placeholder?: string;
 
   // Для других типов
   [key: string]: any;
@@ -124,18 +158,18 @@ export interface FieldParameters {
 
 export interface ReviewFilter {
   status?: ReviewStatus;
-  object_type_id?: number;
-  user_id?: number;
-  created_from?: string;
-  created_to?: string;
+  objectTypeId?: number;
+  userId?: number;
+  createdFrom?: string;
+  createdTo?: string;
 }
 
 export interface ReviewSection {
   id: number;
   title: string;
   description: string;
-  completed_steps: number;
-  total_steps: number;
+  completedSteps: number;
+  totalSteps: number;
   steps: ReviewTemplateStep[];
 }
 
@@ -143,4 +177,25 @@ export interface StepData {
   id: number;
   title: string;
   fields: ReviewTemplateField[];
+}
+
+export interface PageInfo {
+  hasNextPage: boolean;
+  hasPreviousPage: boolean;
+  startCursor?: string;
+  endCursor?: string;
+}
+
+export interface ReviewsConnection {
+  pageInfo: PageInfo;
+  nodes: Review[];
+  totalCount: number;
+}
+
+export interface ReviewResponse {
+  reviews: ReviewsConnection;
+}
+
+export interface SingleReviewResponse {
+  review: Review;
 }

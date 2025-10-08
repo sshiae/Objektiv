@@ -8,14 +8,14 @@ import { SetContextLink } from "@apollo/client/link/context";
 import StorageService from "../services/StorageService";
 
 const httpLink = new HttpLink({
-  uri: process.env.GRAPHQL_URL,
+  uri: "https://objectiv.dilap.ru/mobile/graphql",
 });
 
 const authLink = new SetContextLink(async ({ headers }, _) => {
   const token = await StorageService.getAccessToken();
   return {
     headers: {
-      headers,
+      ...headers,
       authorization: token ? `Bearer ${token}` : "",
     },
   };
