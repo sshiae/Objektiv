@@ -31,12 +31,10 @@ const Calendar: React.FC<CalendarProps> = ({
 
     const days = [];
 
-    // Добавляем пустые ячейки для начала месяца
     for (let i = 0; i < startingDayOfWeek; i++) {
       days.push(null);
     }
 
-    // Добавляем дни месяца
     for (let day = 1; day <= daysInMonth; day++) {
       days.push(new Date(year, month, day));
     }
@@ -99,7 +97,6 @@ const Calendar: React.FC<CalendarProps> = ({
 
   return (
     <View style={[styles.container, style]}>
-      {/* Заголовок с навигацией */}
       <View style={styles.header}>
         <TouchableOpacity
           style={styles.navButton}
@@ -120,7 +117,6 @@ const Calendar: React.FC<CalendarProps> = ({
         </TouchableOpacity>
       </View>
 
-      {/* Дни недели */}
       <View style={styles.weekDays}>
         {dayNames.map((day, index) => (
           <Text key={index} style={styles.weekDayText}>
@@ -129,7 +125,6 @@ const Calendar: React.FC<CalendarProps> = ({
         ))}
       </View>
 
-      {/* Календарная сетка */}
       <View style={styles.daysGrid}>
         {days.map((day, index) => {
           if (!day) {

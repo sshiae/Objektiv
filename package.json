@@ -16,7 +16,8 @@
   "dependencies": {
     "@ant-design/icons-react-native": "^2.3.2",
     "@ant-design/react-native": "^5.4.3",
-    "@apollo/client": "^4.0.0",
+    "@apollo/client": "^4.0.7",
+    "@expo/cli": "^54.0.10",
     "@expo/vector-icons": "^15.0.2",
     "@hookform/resolvers": "^5.2.2",
     "@nozbe/watermelondb": "^0.28.0",
