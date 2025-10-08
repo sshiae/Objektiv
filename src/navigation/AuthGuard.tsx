@@ -6,13 +6,13 @@ import { useStore } from "../store";
 export const AuthGuard = observer(
   ({ children }: { children: React.ReactNode }) => {
     const { authStore } = useStore();
-    const navigation = useNavigation();
+    const navigation = useNavigation<any>();
 
     useEffect(() => {
       if (authStore.isAuthenticated) {
-        navigation.navigate("ChecksList" as never);
+        navigation.navigate("ChecksList");
       } else {
-        navigation.navigate("Login" as never);
+        navigation.navigate("Login");
       }
     }, [authStore.isAuthenticated, navigation]);
 
