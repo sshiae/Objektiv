@@ -1,16 +1,14 @@
 import {
   Review,
   ReviewFilter,
-  ReviewResponse,
   ReviewsConnection,
-  SingleReviewResponse,
 } from "../@types/graphql/CheckTypes";
-import { apolloClient } from "../graphql/ApolloClient";
 import {
   GET_REVIEW_BY_ID,
   GET_REVIEWS,
   GET_REVIEWS_WITH_STATUS,
 } from "../graphql/queries/ReviewsQuery";
+import GraphQLService from "./GraphQLService";
 
 type SortDirection = "ASC" | "DESC";
 type ReviewSort = Record<string, SortDirection>;
@@ -40,9 +38,7 @@ class ChecksService {
         query = GET_REVIEWS_WITH_STATUS;
       }
 
-      const response = await apolloClient.query<ReviewResponse>({
-        query,
-        variables,
+      const response = await GraphQLService.query(query, variables, {
         fetchPolicy: "network-only",
       });
 
@@ -64,13 +60,11 @@ class ChecksService {
 
   static async getReviewById(reviewId: number): Promise<Review | null> {
     try {
-      const response = await apolloClient.query<SingleReviewResponse>({
-        query: GET_REVIEW_BY_ID,
-        variables: {
-          reviewId,
-        },
-        fetchPolicy: "network-only",
-      });
+      const response = await GraphQLService.query(
+        GET_REVIEW_BY_ID,
+        { reviewId },
+        { fetchPolicy: "network-only" },
+      );
 
       return response.data?.review ?? null;
     } catch (error) {

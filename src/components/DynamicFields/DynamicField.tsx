@@ -87,10 +87,8 @@ const DynamicField: React.FC<DynamicFieldProps> = ({
       let newSelection = [...selectedOptions];
 
       if (max_select === 1) {
-        // Single select
         newSelection = selectedOptions.includes(optionUuid) ? [] : [optionUuid];
       } else {
-        // Multi select
         if (selectedOptions.includes(optionUuid)) {
           newSelection = selectedOptions.filter((id) => id !== optionUuid);
         } else {
@@ -154,10 +152,8 @@ const DynamicField: React.FC<DynamicFieldProps> = ({
     const { regexp } = parameters;
 
     const handleTextChange = (text: string) => {
-      // Обновляем значение
       onChange(text);
 
-      // Валидируем по regex если указан
       if (regexp && text.length > 0) {
         if (validateByRegex(text, regexp)) {
           setStringValidationError("");
@@ -165,7 +161,6 @@ const DynamicField: React.FC<DynamicFieldProps> = ({
           setStringValidationError(getValidationErrorMessage("text"));
         }
       } else if (regexp && text.length === 0) {
-        // Очищаем ошибку если поле пустое
         setStringValidationError("");
       }
     };
@@ -194,10 +189,8 @@ const DynamicField: React.FC<DynamicFieldProps> = ({
     const { regexp } = parameters;
 
     const handleTextChange = (text: string) => {
-      // Обновляем значение
       onChange(text);
 
-      // Валидируем по regex если указан
       if (regexp && text.length > 0) {
         if (validateByRegex(text, regexp)) {
           setTextValidationError("");
@@ -205,7 +198,6 @@ const DynamicField: React.FC<DynamicFieldProps> = ({
           setTextValidationError(getValidationErrorMessage("text"));
         }
       } else if (regexp && text.length === 0) {
-        // Очищаем ошибку если поле пустое
         setTextValidationError("");
       }
     };

@@ -6,6 +6,7 @@ import { RootNavigator } from "./src/navigation/Navigation";
 import { RootStoreProvider } from "./src/store";
 import { rootStore } from "./src/store/RootStore";
 import { initDevTools } from "./src/utils/DevTools";
+import { setNavigationRef } from "./src/utils/NavigationUtils";
 
 enableScreens();
 
@@ -20,7 +21,7 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <RootStoreProvider value={rootStore}>
-        <NavigationContainer>
+        <NavigationContainer ref={setNavigationRef}>
           <AuthGuard>
             <RootNavigator />
           </AuthGuard>
