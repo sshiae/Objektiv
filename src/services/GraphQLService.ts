@@ -2,7 +2,7 @@ import { DocumentNode, OperationVariables } from "@apollo/client";
 import { graphqlDecorator } from "../graphql/ApolloClient";
 
 class GraphQLService {
-  static async query<T = any, TVariables = OperationVariables>(
+  static async query<TVariables = OperationVariables>(
     query: DocumentNode,
     variables?: TVariables,
     options?: any,
@@ -14,7 +14,7 @@ class GraphQLService {
     });
   }
 
-  static async mutate<T = any, TVariables = OperationVariables>(
+  static async mutate<TVariables = OperationVariables>(
     mutation: DocumentNode,
     variables?: TVariables,
     options?: any,
@@ -26,7 +26,7 @@ class GraphQLService {
     });
   }
 
-  static watchQuery<T = any, TVariables = OperationVariables>(
+  static watchQuery<TVariables = OperationVariables>(
     query: DocumentNode,
     variables?: TVariables,
     options?: any,
@@ -38,7 +38,7 @@ class GraphQLService {
     });
   }
 
-  static subscribe<T = any, TVariables = OperationVariables>(
+  static subscribe<TVariables = OperationVariables>(
     query: DocumentNode,
     variables?: TVariables,
     options?: any,

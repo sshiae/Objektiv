@@ -6,6 +6,7 @@ export interface GraphQLDecoratorConfig {
   retryDelay?: number;
   onTokenRefresh?: () => void;
   onTokenRefreshError?: (error: Error) => void;
+  onLogoutRequired?: () => void;
 }
 
 class GraphQLDecorator {
@@ -23,6 +24,7 @@ class GraphQLDecorator {
       onTokenRefreshError:
         config.onTokenRefreshError ??
         ((error) => console.error("Token refresh error:", error)),
+      onLogoutRequired: config.onLogoutRequired ?? (() => {}),
     };
   }
 
@@ -30,7 +32,8 @@ class GraphQLDecorator {
     T = any,
     TVariables extends OperationVariables = OperationVariables,
   >(options: ApolloClient.QueryOptions<T, TVariables>) {
-    return this.executeWithTokenRefresh(async () => {
+    await this.ensureValidToken();
+    return this.executeWithRetry(async () => {
       return this.client.query(options);
     });
   }
@@ -39,7 +42,8 @@ class GraphQLDecorator {
     T = any,
     TVariables extends OperationVariables = OperationVariables,
   >(options: ApolloClient.MutateOptions<T, TVariables>) {
-    return this.executeWithTokenRefresh(async () => {
+    await this.ensureValidToken();
+    return this.executeWithRetry(async () => {
       return this.client.mutate(options);
     });
   }
@@ -58,56 +62,57 @@ class GraphQLDecorator {
     return this.client.subscribe(options);
   }
 
-  private async executeWithTokenRefresh<T>(
+  private async ensureValidToken(): Promise<void> {
+    try {
+      const shouldRefresh = await AuthService.shouldRefreshToken();
+      if (shouldRefresh) {
+        console.log("Access token expired, refreshing...");
+        await this.refreshTokenIfNeeded();
+      }
+    } catch (error) {
+      console.error("Error ensuring valid token:", error);
+      const isRefreshExpired = await AuthService.isRefreshTokenExpired();
+      if (isRefreshExpired) {
+        console.log("Refresh token expired, logout required");
+        this.config.onLogoutRequired();
+        throw new Error("Refresh token expired, logout required");
+      }
+      throw error;
+    }
+  }
+
+  private async executeWithRetry<T>(
     operation: () => Promise<T>,
     retryCount = 0,
   ): Promise<T> {
     try {
       return await operation();
     } catch (error: any) {
-      if (this.isAuthError(error) && retryCount < this.config.maxRetries) {
-        console.log(
-          `Auth error detected, attempt ${retryCount + 1}/${this.config.maxRetries}`,
-        );
+      const isRefreshExpired = await AuthService.isRefreshTokenExpired();
+      if (isRefreshExpired) {
+        console.log("Refresh token expired during request, logout required");
+        this.config.onLogoutRequired();
+        throw new Error("Refresh token expired, logout required");
+      }
 
-        await this.refreshTokenIfNeeded();
+      if (retryCount < this.config.maxRetries) {
+        console.log(
+          `Request failed, attempt ${retryCount + 1}/${this.config.maxRetries}`,
+        );
 
         if (this.config.retryDelay > 0) {
           await this.delay(this.config.retryDelay);
         }
 
-        return this.executeWithTokenRefresh(operation, retryCount + 1);
+        return this.executeWithRetry(operation, retryCount + 1);
       }
 
       throw error;
     }
   }
 
-  private isAuthError(error: any): boolean {
-    if (!error) return false;
-
-    const errorMessage = error.message?.toLowerCase() || "";
-    const errorCode = error.code || error.statusCode || error.status;
-
-    return (
-      errorCode === 401 ||
-      errorCode === "UNAUTHENTICATED" ||
-      errorMessage.includes("unauthorized") ||
-      errorMessage.includes("unauthenticated") ||
-      errorMessage.includes("token") ||
-      errorMessage.includes("expired") ||
-      errorMessage.includes("invalid") ||
-      errorMessage.includes("not authorized to access this resource") ||
-      (error.graphQLErrors &&
-        error.graphQLErrors.some(
-          (e: any) =>
-            e.extensions?.code === "UNAUTHENTICATED" ||
-            e.message?.toLowerCase().includes("unauthorized") ||
-            e.message
-              ?.toLowerCase()
-              .includes("not authorized to access this resource"),
-        ))
-    );
+  private delay(ms: number): Promise<void> {
+    return new Promise((resolve) => setTimeout(resolve, ms));
   }
 
   private async refreshTokenIfNeeded(): Promise<void> {
@@ -126,21 +131,31 @@ class GraphQLDecorator {
   private async performTokenRefresh(): Promise<void> {
     try {
       console.log("Refreshing access token...");
+
+      const isRefreshExpired = await AuthService.isRefreshTokenExpired();
+      if (isRefreshExpired) {
+        console.log("Refresh token expired, logout required");
+        this.config.onLogoutRequired();
+        throw new Error("Refresh token expired, logout required");
+      }
+
       await AuthService.refreshToken();
       this.config.onTokenRefresh();
       console.log("Access token refreshed successfully");
     } catch (error) {
       console.error("Failed to refresh token:", error);
+      if (
+        error instanceof Error &&
+        error.message.includes("Refresh token expired")
+      ) {
+        this.config.onLogoutRequired();
+      }
       this.config.onTokenRefreshError(error as Error);
       throw error;
     } finally {
       this.isRefreshing = false;
       this.refreshPromise = null;
     }
-  }
-
-  private delay(ms: number): Promise<void> {
-    return new Promise((resolve) => setTimeout(resolve, ms));
   }
 
   resetRefreshState(): void {

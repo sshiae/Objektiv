@@ -25,6 +25,7 @@ class AuthStore extends BaseStore {
       validate: true,
       signIn: true,
       signOut: true,
+      forceLogout: true,
       isAuthenticated: true,
       initializeAuth: true,
     });
@@ -121,6 +122,20 @@ class AuthStore extends BaseStore {
       this.writeError(err.message);
     } finally {
       this.endLoading();
+    }
+  }
+
+  async forceLogout() {
+    try {
+      await AuthService.logout();
+      runInAction(() => {
+        this.accessToken = null;
+      });
+    } catch (err: any) {
+      console.error("Error during force logout:", err);
+      runInAction(() => {
+        this.accessToken = null;
+      });
     }
   }
 

@@ -61,7 +61,12 @@ class AuthService {
         password: "",
       };
 
-      await StorageService.saveToken(payload.token, payload.refreshToken);
+      await StorageService.saveToken(
+        payload.token,
+        payload.refreshToken,
+        payload.expiresAt,
+        payload.refreshTokenExpiresAt,
+      );
       await StorageService.saveUser(user);
 
       return payload;
@@ -106,7 +111,12 @@ class AuthService {
         password: "",
       };
 
-      await StorageService.saveToken(payload.token, payload.refreshToken);
+      await StorageService.saveToken(
+        payload.token,
+        payload.refreshToken,
+        payload.expiresAt,
+        payload.refreshTokenExpiresAt,
+      );
       await StorageService.saveUser(user);
 
       return payload;
@@ -138,13 +148,35 @@ class AuthService {
 
   static async isTokenExpired(): Promise<boolean> {
     try {
-      const token = await StorageService.getAccessToken();
-      if (!token) return true;
-
-      return false;
+      return await StorageService.isAccessTokenExpired();
     } catch (error) {
       console.error("AuthService.isTokenExpired error:", error);
       return true;
+    }
+  }
+
+  static async isRefreshTokenExpired(): Promise<boolean> {
+    try {
+      return await StorageService.isRefreshTokenExpired();
+    } catch (error) {
+      console.error("AuthService.isRefreshTokenExpired error:", error);
+      return true;
+    }
+  }
+
+  static async shouldRefreshToken(): Promise<boolean> {
+    try {
+      const isAccessExpired = await this.isTokenExpired();
+      const isRefreshExpired = await this.isRefreshTokenExpired();
+
+      if (isRefreshExpired) {
+        return false;
+      }
+
+      return isAccessExpired;
+    } catch (error) {
+      console.error("AuthService.shouldRefreshToken error:", error);
+      return false;
     }
   }
 }

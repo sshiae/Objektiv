@@ -3,6 +3,8 @@ import { HttpLink } from "@apollo/client/link/http";
 import { Observable } from "@apollo/client/utilities";
 import GraphQLDecorator from "../services/GraphQLDecorator";
 import StorageService from "../services/StorageService";
+import { rootStore } from "../store/RootStore";
+import { navigateToLogin } from "../utils/NavigationUtils";
 
 const httpLink = new HttpLink({
   uri: "https://objectiv.dilap.ru/mobile/graphql",
@@ -22,43 +24,8 @@ const authLink = new ApolloLink((operation, forward) => {
   });
 });
 
-const errorLink = new ApolloLink((operation, forward) => {
-  return new Observable((observer) => {
-    forward(operation).subscribe({
-      next: (response: any) => {
-        if (response.errors) {
-          response.errors.forEach(
-            ({ message, locations, path, extensions }: any) => {
-              console.log(
-                `[GraphQL error]: Message: ${message}, Location: ${locations}, Path: ${path}`,
-              );
-
-              if (
-                extensions?.code === "UNAUTHENTICATED" ||
-                message.includes("unauthorized")
-              ) {
-                console.log(
-                  "Unauthenticated error detected, token refresh may be needed",
-                );
-              }
-            },
-          );
-        }
-        observer.next(response);
-      },
-      error: (error: any) => {
-        console.log(`[Network error]: ${error}`);
-        observer.error(error);
-      },
-      complete: () => {
-        observer.complete();
-      },
-    });
-  });
-});
-
 const apolloClient = new ApolloClient({
-  link: ApolloLink.from([errorLink, authLink as ApolloLink, httpLink]),
+  link: ApolloLink.from([authLink as ApolloLink, httpLink]),
   cache: new InMemoryCache(),
 });
 
@@ -71,5 +38,11 @@ export const graphqlDecorator = new GraphQLDecorator(apolloClient, {
   onTokenRefreshError: (error) => {
     console.error("Token refresh failed:", error);
   },
+  onLogoutRequired: () => {
+    console.log("Logout required due to expired refresh token");
+    rootStore.authStore.forceLogout();
+    navigateToLogin();
+  },
 });
+
 export { apolloClient };

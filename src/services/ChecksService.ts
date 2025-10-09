@@ -1,9 +1,7 @@
 import {
   Review,
   ReviewFilter,
-  ReviewResponse,
   ReviewsConnection,
-  SingleReviewResponse,
 } from "../@types/graphql/CheckTypes";
 import {
   GET_REVIEW_BY_ID,
@@ -40,11 +38,9 @@ class ChecksService {
         query = GET_REVIEWS_WITH_STATUS;
       }
 
-      const response = await GraphQLService.query<ReviewResponse>(
-        query,
-        variables,
-        { fetchPolicy: "network-only" },
-      );
+      const response = await GraphQLService.query(query, variables, {
+        fetchPolicy: "network-only",
+      });
 
       return (
         response.data?.reviews ?? {
@@ -64,7 +60,7 @@ class ChecksService {
 
   static async getReviewById(reviewId: number): Promise<Review | null> {
     try {
-      const response = await GraphQLService.query<SingleReviewResponse>(
+      const response = await GraphQLService.query(
         GET_REVIEW_BY_ID,
         { reviewId },
         { fetchPolicy: "network-only" },
