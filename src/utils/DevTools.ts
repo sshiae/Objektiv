@@ -24,13 +24,13 @@ export const initDevTools = () => {
     console.log("🛠️ Debug tools initialized");
     console.log("Available commands:");
     console.log(
-      "- window.__DEBUG_TOOLS__.toggleMockAuth() - переключить моковую авторизацию",
+      "- window.__DEBUG_TOOLS__.toggleMockAuth() - toggle mock authentication",
     );
     console.log(
-      "- window.__DEBUG_TOOLS__.setMockAuth(true/false) - установить режим моковой авторизации",
+      "- window.__DEBUG_TOOLS__.setMockAuth(true/false) - set mock authentication mode",
     );
     console.log(
-      "- window.__DEBUG_TOOLS__.getDebugConfig() - получить текущую конфигурацию",
+      "- window.__DEBUG_TOOLS__.getDebugConfig() - get current configuration",
     );
   }
 };

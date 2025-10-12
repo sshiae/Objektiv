@@ -1,6 +1,7 @@
 import { makeObservable, runInAction } from "mobx";
 import { ReviewTemplateField, StepData } from "../@types/graphql/CheckTypes";
-import ChecksService from "../services/ChecksService";
+import CheckStepService from "../services/CheckStepService";
+import LocalStorageService from "../services/LocalStorageService";
 import BaseStore from "./BaseStore";
 
 class CheckStepStore extends BaseStore {
@@ -11,6 +12,7 @@ class CheckStepStore extends BaseStore {
   formData: Record<string, any> = {};
   errors: Record<string, string> = {};
   totalSteps: number = 0;
+  isOfflineMode: boolean = false;
 
   constructor() {
     super();
@@ -22,6 +24,7 @@ class CheckStepStore extends BaseStore {
       formData: true,
       errors: true,
       totalSteps: true,
+      isOfflineMode: true,
       setStepData: true,
       setFormData: true,
       setFieldValue: true,
@@ -30,6 +33,8 @@ class CheckStepStore extends BaseStore {
       loadStepData: true,
       retry: true,
       initialize: true,
+      saveFormDataLocally: true,
+      loadFormDataLocally: true,
     });
   }
 
@@ -49,6 +54,8 @@ class CheckStepStore extends BaseStore {
     if (this.errors[fieldId]) {
       this.errors[fieldId] = "";
     }
+
+    this.saveFormDataLocally();
   }
 
   clearFieldError(fieldId: string) {
@@ -83,65 +90,25 @@ class CheckStepStore extends BaseStore {
 
     try {
       this.startLoading();
-      const review = await ChecksService.getReviewById(this.reviewId);
-      if (!review) {
-        this.writeError("Данные проверки не найдены");
-        return;
-      }
 
-      let steps;
-      let currentStep;
-      let totalSteps = 0;
+      const result = await CheckStepService.loadStepData({
+        reviewId: this.reviewId,
+        sectionId: this.sectionId,
+        stepIndex: this.stepIndex,
+      });
 
-      if (review.template?.steps && review.template.steps.length > 0) {
-        const templateSteps = review.template.steps;
-        const hasParentSteps = templateSteps.some(
-          (step) => step.parentReviewTemplateStepId,
-        );
-
-        if (hasParentSteps) {
-          if (this.sectionId === 0) {
-            this.writeError("Не выбран раздел");
-            return;
-          }
-
-          const parentStep = templateSteps.find(
-            (step) => step.id === this.sectionId,
-          );
-          if (!parentStep) {
-            this.writeError("Раздел не найден");
-            return;
-          }
-
-          steps = templateSteps.filter(
-            (step) => step.parentReviewTemplateStepId === this.sectionId,
-          );
-          currentStep = steps[this.stepIndex] ?? null;
-          totalSteps = steps.length;
-        } else {
-          steps = templateSteps;
-          currentStep = steps[this.stepIndex] ?? null;
-          totalSteps = steps.length;
-        }
-      } else if (review.steps && review.steps.length > 0) {
-        steps = review.steps;
-        currentStep = steps[this.stepIndex] ?? null;
-        totalSteps = steps.length;
-      } else {
-        this.writeError("Шаги не найдены");
-        return;
-      }
-
-      if (!currentStep) {
-        this.writeError("Шаг не найден");
+      if (result.error) {
+        this.writeError(result.error);
         return;
       }
 
       runInAction(() => {
-        this.stepData = currentStep as StepData;
-        this.totalSteps = totalSteps;
+        this.stepData = result.stepData;
+        this.totalSteps = result.totalSteps;
         this.formData = {};
         this.errors = {};
+        this.loadFormDataLocally();
+        this.isOfflineMode = LocalStorageService.isOfflineMode();
       });
     } catch (err: any) {
       this.writeError(err.message || "Ошибка загрузки данных шага");
@@ -156,6 +123,43 @@ class CheckStepStore extends BaseStore {
 
   initialize() {
     this.loadStepData();
+  }
+
+  async saveFormDataLocally() {
+    if (!this.reviewId || !this.sectionId) return;
+
+    await CheckStepService.saveFormData({
+      reviewId: this.reviewId,
+      sectionId: this.sectionId,
+      stepIndex: this.stepIndex,
+      formData: this.formData,
+    });
+  }
+
+  async loadFormDataLocally() {
+    if (!this.reviewId || !this.sectionId) return;
+
+    const savedFormData = await CheckStepService.loadFormData({
+      reviewId: this.reviewId,
+      sectionId: this.sectionId,
+      stepIndex: this.stepIndex,
+    });
+
+    if (savedFormData) {
+      runInAction(() => {
+        this.formData = { ...this.formData, ...savedFormData };
+      });
+    }
+  }
+
+  async clearLocalFormData() {
+    if (!this.reviewId || !this.sectionId) return;
+
+    await CheckStepService.clearFormData({
+      reviewId: this.reviewId,
+      sectionId: this.sectionId,
+      stepIndex: this.stepIndex,
+    });
   }
 }
 

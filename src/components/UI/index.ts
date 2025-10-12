@@ -6,4 +6,6 @@ export { default as Card } from "./Card";
 export { default as DatePicker } from "./DatePicker";
 export { default as Input } from "./Input";
 export { default as SafeAreaWrapper } from "./SafeAreaWrapper";
+export { default as StatusButton } from "./StatusButton";
+export { default as SyncStatus } from "./SyncStatus";
 export { default as Text } from "./Text";

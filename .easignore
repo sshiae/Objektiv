@@ -1,0 +1,17 @@
+node_modules/
+android/app/build/
+android/build/
+android/.gradle/
+android/local.properties
+android/jdk21/
+openjdk-17.zip
+jdk21.zip
+jdk21.msi
+.gradle/
+.expo/
+.git/
+.DS_Store
+logs/
+**/*.log
+
+
