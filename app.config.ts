@@ -14,6 +14,11 @@ export default (): ExpoConfig => ({
   userInterfaceStyle: "automatic",
   newArchEnabled: isNewArchEnabled,
   jsEngine: "hermes",
+  splash: {
+    image: "./assets/images/splash-icon.png",
+    resizeMode: "contain",
+    backgroundColor: "#FFFFFF",
+  },
   ios: {
     supportsTablet: true,
   },

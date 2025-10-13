@@ -1,5 +1,6 @@
 import { NavigationContainer } from "@react-navigation/native";
-import { useEffect, useState } from "react";
+import * as SplashScreen from "expo-splash-screen";
+import { useCallback, useEffect, useState } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { enableScreens } from "react-native-screens";
 import SyncManagerProvider from "./src/components/SyncManagerProvider";
@@ -12,6 +13,8 @@ import { setNavigationRef } from "./src/utils/NavigationUtils";
 
 enableScreens();
 
+void SplashScreen.preventAutoHideAsync();
+
 if (__DEV__) {
   console.log("🔧 Development mode is ON");
   initDevTools();
@@ -20,26 +23,35 @@ if (__DEV__) {
 }
 
 export default function App() {
-  const [isReady, setIsReady] = useState(false);
+  const [appIsReady, setAppIsReady] = useState(false);
 
   useEffect(() => {
-    // Даем время React Native полностью загрузиться
-    const timer = setTimeout(() => {
-      setIsReady(true);
-    }, 100);
-
-    return () => clearTimeout(timer);
+    const prepare = async () => {
+      setAppIsReady(true);
+    };
+    prepare();
   }, []);
 
-  if (!isReady) {
-    return null; // или компонент загрузки
+  const onNavigationReady = useCallback(async () => {
+    try {
+      await SplashScreen.hideAsync();
+    } catch (e) {
+      // no-op: hiding twice throws; ignore
+    }
+  }, []);
+
+  if (!appIsReady) {
+    return null;
   }
 
   return (
     <SafeAreaProvider>
       <SyncManagerProvider>
         <RootStoreProvider value={rootStore}>
-          <NavigationContainer ref={setNavigationRef}>
+          <NavigationContainer
+            ref={setNavigationRef}
+            onReady={onNavigationReady}
+          >
             <AuthGuard>
               <RootNavigator />
             </AuthGuard>
