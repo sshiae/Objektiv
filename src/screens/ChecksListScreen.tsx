@@ -2,6 +2,7 @@ import { useNavigation } from "@react-navigation/native";
 import { observer } from "mobx-react-lite";
 import React, { useEffect } from "react";
 import {
+  Alert,
   FlatList,
   StatusBar,
   StyleSheet,
@@ -14,6 +15,8 @@ import {
   Button,
   Card,
   SafeAreaWrapper,
+  StatusButton,
+  SyncStatus,
   Text,
 } from "../components/UI";
 import Colors from "../constants/Colors";
@@ -77,19 +80,32 @@ const getStatusLabel = (status: ReviewStatus): string => {
 interface CheckItemProps {
   review: Review;
   onPress: (review: Review) => void;
+  onStatusChange: (reviewId: number, newStatus: ReviewStatus) => void;
 }
 
-const CheckItem: React.FC<CheckItemProps> = ({ review, onPress }) => {
+const CheckItem: React.FC<CheckItemProps> = ({
+  review,
+  onPress,
+  onStatusChange,
+}) => {
   const statusColor = getStatusColor(review.status);
   const statusLabel = getStatusLabel(review.status);
+  const canInteract = ChecksService.canUserInteractWithReview(review.id);
+  const isBlocked = !canInteract && review.status !== "requested";
 
   return (
     <TouchableOpacity onPress={() => onPress(review)}>
-      <Card style={styles.checkCard}>
-        <Text variant="h3" style={styles.checkTitle}>
+      <Card style={[styles.checkCard, isBlocked && styles.blockedCard]}>
+        <Text
+          variant="h3"
+          style={[styles.checkTitle, isBlocked && styles.blockedText]}
+        >
           {review.template?.title}
         </Text>
-        <Text variant="body" style={styles.checkDescription}>
+        <Text
+          variant="body"
+          style={[styles.checkDescription, isBlocked && styles.blockedText]}
+        >
           {review.object?.objectType?.title}
         </Text>
         <View style={styles.statusContainer}>
@@ -98,6 +114,23 @@ const CheckItem: React.FC<CheckItemProps> = ({ review, onPress }) => {
               {statusLabel}
             </Text>
           </View>
+          {isBlocked && (
+            <View style={styles.blockedBadge}>
+              <Text variant="small" style={styles.blockedBadgeText}>
+                Заблокировано
+              </Text>
+            </View>
+          )}
+        </View>
+
+        {/* Кнопка статуса */}
+        <View style={styles.statusButtonContainer}>
+          <StatusButton
+            reviewId={review.id}
+            currentStatus={review.status}
+            onStatusChange={onStatusChange}
+            disabled={isBlocked}
+          />
         </View>
       </Card>
     </TouchableOpacity>
@@ -113,9 +146,23 @@ const ChecksListScreen = observer(() => {
   }, [checksStore]);
 
   const handleCheckPress = async (review: Review) => {
+    console.log("handleCheckPress invoked for review:", review);
+
+    const canInteract = ChecksService.canUserInteractWithReview(review.id);
+    console.log("canInteract:", canInteract, "review.status:", review.status);
+
+    if (!canInteract && review.status !== "requested") {
+      console.log("Review is blocked. Showing alert.");
+      Alert.alert("Проверка заблокирована. Сначала переведите её в работу.");
+      return;
+    }
+
     try {
       const reviewData = await ChecksService.getReviewById(review.id);
+      console.log("Fetched reviewData:", reviewData);
+
       if (!reviewData) {
+        console.log("reviewData is null or undefined. Exiting handler.");
         return;
       }
 
@@ -124,13 +171,26 @@ const ChecksListScreen = observer(() => {
         const hasParentSteps = steps.some(
           (step) => step.parentReviewTemplateStepId,
         );
+        console.log(
+          "reviewData.template.steps exists. hasParentSteps:",
+          hasParentSteps,
+        );
 
         if (hasParentSteps) {
+          console.log("Navigating to CheckSections", {
+            reviewId: review.id,
+            reviewTitle: review.template?.title,
+          });
           navigation.navigate("CheckSections", {
             reviewId: review.id,
             reviewTitle: review.template?.title,
           });
         } else {
+          console.log("Navigating to CheckStep without sections", {
+            reviewId: review.id,
+            sectionId: 0,
+            stepIndex: 0,
+          });
           navigation.navigate("CheckStep", {
             reviewId: review.id,
             sectionId: 0,
@@ -138,14 +198,35 @@ const ChecksListScreen = observer(() => {
           });
         }
       } else if (reviewData.steps && reviewData.steps.length > 0) {
+        console.log(
+          "reviewData.steps exists but no template.steps. Navigating to CheckStep.",
+          {
+            reviewId: review.id,
+            sectionId: 0,
+            stepIndex: 0,
+          },
+        );
         navigation.navigate("CheckStep", {
           reviewId: review.id,
           sectionId: 0,
           stepIndex: 0,
         });
+      } else {
+        console.log("No steps found in reviewData.");
       }
     } catch (error) {
-      console.error("Ошибка при загрузке данных проверки:", error);
+      console.error("Error loading review data:", error);
+    }
+  };
+
+  const handleStatusChange = async (
+    reviewId: number,
+    newStatus: ReviewStatus,
+  ) => {
+    try {
+      await checksStore.updateReviewStatus(reviewId, newStatus);
+    } catch (error) {
+      console.error("Error changing review status:", error);
     }
   };
 
@@ -175,7 +256,11 @@ const ChecksListScreen = observer(() => {
   };
 
   const renderCheckItem = ({ item }: { item: Review }) => (
-    <CheckItem review={item} onPress={handleCheckPress} />
+    <CheckItem
+      review={item}
+      onPress={handleCheckPress}
+      onStatusChange={handleStatusChange}
+    />
   );
 
   if (checksStore.loading) {
@@ -234,6 +319,12 @@ const ChecksListScreen = observer(() => {
             {statusFilters.map(renderFilterButton)}
           </View>
         </View>
+
+        {/* Sync Status */}
+        <SyncStatus
+          onForceSync={() => checksStore.forceRefresh()}
+          onClearCache={() => ChecksService.clearCache()}
+        />
 
         {/* Checks List */}
         <FlatList
@@ -308,6 +399,7 @@ const styles = StyleSheet.create({
   statusContainer: {
     flexDirection: "row",
     justifyContent: "flex-start",
+    marginBottom: Spacing.sm,
   },
   statusBadge: {
     paddingHorizontal: Spacing.sm,
@@ -315,6 +407,27 @@ const styles = StyleSheet.create({
     borderRadius: BorderRadius.sm,
   },
   statusText: {
+    color: Colors.light.white,
+    fontWeight: "500",
+  },
+  statusButtonContainer: {
+    alignItems: "flex-end",
+  },
+  blockedCard: {
+    opacity: 0.6,
+    backgroundColor: Colors.light.muted,
+  },
+  blockedText: {
+    color: Colors.light.textSecondary,
+  },
+  blockedBadge: {
+    marginLeft: Spacing.sm,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: Spacing.xs,
+    borderRadius: BorderRadius.sm,
+    backgroundColor: "#ef4444", // red
+  },
+  blockedBadgeText: {
     color: Colors.light.white,
     fontWeight: "500",
   },

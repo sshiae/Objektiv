@@ -1,6 +1,9 @@
 import { NavigationContainer } from "@react-navigation/native";
+import * as SplashScreen from "expo-splash-screen";
+import { useCallback, useEffect, useState } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { enableScreens } from "react-native-screens";
+import SyncManagerProvider from "./src/components/SyncManagerProvider";
 import { AuthGuard } from "./src/navigation/AuthGuard";
 import { RootNavigator } from "./src/navigation/Navigation";
 import { RootStoreProvider } from "./src/store";
@@ -10,6 +13,8 @@ import { setNavigationRef } from "./src/utils/NavigationUtils";
 
 enableScreens();
 
+void SplashScreen.preventAutoHideAsync();
+
 if (__DEV__) {
   console.log("🔧 Development mode is ON");
   initDevTools();
@@ -18,15 +23,41 @@ if (__DEV__) {
 }
 
 export default function App() {
+  const [appIsReady, setAppIsReady] = useState(false);
+
+  useEffect(() => {
+    const prepare = async () => {
+      setAppIsReady(true);
+    };
+    prepare();
+  }, []);
+
+  const onNavigationReady = useCallback(async () => {
+    try {
+      await SplashScreen.hideAsync();
+    } catch (e) {
+      // no-op: hiding twice throws; ignore
+    }
+  }, []);
+
+  if (!appIsReady) {
+    return null;
+  }
+
   return (
     <SafeAreaProvider>
-      <RootStoreProvider value={rootStore}>
-        <NavigationContainer ref={setNavigationRef}>
-          <AuthGuard>
-            <RootNavigator />
-          </AuthGuard>
-        </NavigationContainer>
-      </RootStoreProvider>
+      <SyncManagerProvider>
+        <RootStoreProvider value={rootStore}>
+          <NavigationContainer
+            ref={setNavigationRef}
+            onReady={onNavigationReady}
+          >
+            <AuthGuard>
+              <RootNavigator />
+            </AuthGuard>
+          </NavigationContainer>
+        </RootStoreProvider>
+      </SyncManagerProvider>
     </SafeAreaProvider>
   );
 }

@@ -1,0 +1,31 @@
+{
+  "cli": {
+    "version": ">= 16.19.3",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal"
+    },
+    "dev-newArch": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "env": { "EXPO_NEW_ARCH_ENABLED": "1" }
+    },
+    "dev-oldArch": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "env": { "EXPO_NEW_ARCH_ENABLED": "0" }
+    },
+    "preview": {
+      "distribution": "internal"
+    },
+    "production": {
+      "autoIncrement": true
+    }
+  },
+  "submit": {
+    "production": {}
+  }
+}

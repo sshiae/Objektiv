@@ -53,7 +53,7 @@ const CheckStepScreen = observer(() => {
         navigation.navigate("CheckCompletion", { reviewId });
       }
     } catch (error) {
-      console.error("Ошибка при переходе на следующий шаг:", error);
+      console.error("Error moving to the next step:", error);
     }
   };
 

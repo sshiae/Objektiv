@@ -5,6 +5,7 @@ import CheckSectionsScreen from "../screens/CheckSectionsScreen";
 import ChecksListScreen from "../screens/ChecksListScreen";
 import CheckStepScreen from "../screens/CheckStepScreen";
 import LoginScreen from "../screens/LoginScreen";
+import StorageDebugScreen from "../screens/StorageDebugScreen";
 
 export const Stack = createNativeStackNavigator();
 
@@ -12,8 +13,15 @@ export const RootNavigator = () => {
   return (
     <Stack.Navigator
       screenOptions={{ headerShown: false }}
-      initialRouteName="Login"
+      initialRouteName={__DEV__ ? "StorageDebug" : "Login"}
     >
+      {__DEV__ && (
+        <Stack.Screen
+          name="StorageDebug"
+          component={StorageDebugScreen}
+          options={{ title: "Storage Debug" }}
+        />
+      )}
       <Stack.Screen
         name="Login"
         component={LoginScreen}

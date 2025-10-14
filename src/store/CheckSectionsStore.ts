@@ -1,6 +1,7 @@
 import { makeObservable, runInAction } from "mobx";
 import { ReviewSection } from "../@types/graphql/CheckTypes";
 import ChecksService from "../services/ChecksService";
+import LocalStorageService from "../services/LocalStorageService";
 import BaseStore from "./BaseStore";
 
 class CheckSectionsStore extends BaseStore {
@@ -8,6 +9,7 @@ class CheckSectionsStore extends BaseStore {
   reviewId: number | null = null;
   reviewTitle: string = "";
   hasSections: boolean = false;
+  isOfflineMode: boolean = false;
 
   constructor() {
     super();
@@ -16,6 +18,7 @@ class CheckSectionsStore extends BaseStore {
       reviewId: true,
       reviewTitle: true,
       hasSections: true,
+      isOfflineMode: true,
       setReviewData: true,
       loadSections: true,
       retry: true,
@@ -85,6 +88,7 @@ class CheckSectionsStore extends BaseStore {
       runInAction(() => {
         this.sections = sections;
         this.hasSections = hasSections;
+        this.isOfflineMode = LocalStorageService.isOfflineMode();
       });
     } catch (err: any) {
       this.writeError(err.message || "Ошибка загрузки секций");

@@ -51,7 +51,7 @@ npm run ios           # Запуск на iOS
 npm run web           # Запуск веб-версии
 
 # Сборка
-npm run prebuild      # Подготовка нативных файлов
+npx expo prebuild     # Подготовка нативных файлов
 eas build --platform all  # Сборка через EAS
 
 # Качество кода
@@ -59,9 +59,52 @@ npm run lint          # ESLint проверка
 npm run codegen       # Генерация GraphQL типов
 npm run codegen:watch # Автоматическая генерация типов
 
+# Генерация ассетов (иконки, splash, iOS AppIcon)
+npm run generate:assets
+
 # Очистка
 rm -rf node_modules/ package-lock.json && npm install
 ```
+
+## 🎯 Иконки и Splash Screen
+
+- Конфигурация иконок и сплэша задаётся в `app.config.ts`/`app.json`.
+- Показ/скрытие сплэша управляется через `expo-splash-screen` в `App.tsx`:
+  - `preventAutoHideAsync()` вызывается при старте
+  - `hideAsync()` вызывается на событии `NavigationContainer.onReady`
+
+### Генерация ассетов
+
+Скрипт создаёт:
+- `assets/images/icon.png` — основная иконка
+- `assets/images/splash-icon.png` — изображение для сплэша
+- `assets/images/android-icon-foreground.png`, `android-icon-background.png`, `android-icon-monochrome.png` — адаптивные иконки Android
+- `assets/ios/AppIcon.appiconset/*` — полный набор иконок iOS + `Contents.json`
+
+Команды:
+```bash
+# Автогенерация (процедурный логотип, кладётся в assets/source/logo.png)
+node scripts/generate-assets.js --auto
+
+# Или с вашей картинкой (желательно квадрат >= 1024px)
+node scripts/generate-assets.js ./assets/source/logo.png
+```
+
+После обновления ассетов для подстановки в нативные каталоги выполните сборку:
+```bash
+# Android
+npm run android
+# при необходимости принудительно пересобрать ресурсы
+npx expo prebuild -p android --clean && npm run android
+```
+
+Цвет фона сплэша меняется в `app.config.ts`/`app.json` (`splash.backgroundColor`) и в скрипте `scripts/generate-assets.js` (константа `SPLASH.background`).
+
+## 🧹 Линтинг и настройка ESLint
+
+- Проект использует конфигурацию Expo (flat) и настраивает Node-глобалы для скриптов в `eslint.config.js`:
+  - файлы `scripts/**/*.js` работают с `__dirname`, `require`, и т.п.
+- Запуск проверки: `npm run lint`
 
 ## 🏗 Архитектура проекта
 
@@ -73,7 +116,6 @@ src/
 │   ├── DynamicFields/ # Динамические поля форм
 │   └── UI/          # UI компоненты (Button, Input, Text, etc.)
 ├── constants/        # Константы (цвета, размеры, стили)
-├── data/            # Моковые данные для разработки
 ├── graphql/         # GraphQL клиент и операции
 ├── navigation/      # Навигация и маршруты
 ├── screens/         # Экраны приложения
@@ -86,11 +128,11 @@ src/
 ## 📱 Основные экраны
 
 - **LoginScreen** - Авторизация пользователя
-- **MainScreen** - Главный экран приложения
 - **ChecksListScreen** - Список проверок с фильтрацией
 - **CheckSectionsScreen** - Секции конкретной проверки
 - **CheckStepScreen** - Выполнение шага проверки
 - **CheckCompletionScreen** - Завершение проверки
+- **StorageDebugScreen** - Отладка локального хранилища (MMKV)
 
 ## 🧩 Компоненты
 
@@ -127,16 +169,13 @@ src/
 
 ### Переменные окружения
 
-Создайте файл `.env` в корне проекта:
+По умолчанию приложение не требует переменных окружения для запуска.
 
+Опционально для генерации типов GraphQL можно указать `GRAPHQL_URL` (используется только в `codegen.js`). В рантайме адрес GraphQL задан в `src/graphql/ApolloClient.ts`.
+
+Пример `.env` (по желанию):
 ```env
-API_URL=https://your-api-url.com
 GRAPHQL_URL=https://your-graphql-endpoint.com/graphql
-SENTRY_DSN=your-sentry-dsn
-POSTHOG_KEY=your-posthog-key
-AMPLITUDE_KEY=your-amplitude-key
-S3_BUCKET=your-s3-bucket
-EAS_PROJECT_ID=your-eas-project-id
 ```
 
 ### GraphQL Codegen
@@ -178,11 +217,11 @@ npm run lint
 
 ### Основные
 - **React Native** 0.81.4
-- **Expo** ~54.0.9
+- **Expo** 54.0.13
 - **React Navigation** 7.x
 - **MobX** 6.15.0
-- **Apollo Client** 4.0.0
-- **TypeScript** 5.9.2
+- **Apollo Client** 4.x
+- **TypeScript** 5.9.x
 
 ### UI и навигация
 - **React Native Safe Area Context**
@@ -192,8 +231,8 @@ npm run lint
 
 ### Утилиты
 - **React Hook Form** - Управление формами
-- **AsyncStorage** - Локальное хранилище
 - **Expo Secure Store** - Безопасное хранилище
+- **MMKV** - Быстрое локальное хранилище
 
 ## 🚀 Развертывание
 
@@ -214,7 +253,7 @@ eas build --platform ios
 ### Локальная сборка
 ```bash
 # Подготовка нативных файлов
-npm run prebuild
+npx expo prebuild
 
 # Сборка Android
 npx expo run:android

@@ -1,13 +1,3 @@
-/**
- * Утилиты для валидации данных
- */
-
-/**
- * Валидирует текст по регулярному выражению
- * @param text - текст для валидации
- * @param regexp - регулярное выражение
- * @returns true если текст соответствует regex, false в противном случае
- */
 export const validateByRegex = (text: string, regexp: string): boolean => {
   if (!regexp) return true;
 
@@ -15,17 +5,11 @@ export const validateByRegex = (text: string, regexp: string): boolean => {
     const regex = new RegExp(regexp);
     return regex.test(text);
   } catch (err) {
-    console.error("Некорректное регулярное выражение:", err);
+    console.error("Invalid regular expression:", err);
     return false;
   }
 };
 
-/**
- * Валидирует дату по регулярному выражению
- * @param date - дата для валидации
- * @param regexp - регулярное выражение
- * @returns true если дата соответствует regex, false в противном случае
- */
 export const validateDateByRegex = (date: Date, regexp: string): boolean => {
   if (!regexp) return true;
 
@@ -38,16 +22,11 @@ export const validateDateByRegex = (date: Date, regexp: string): boolean => {
     });
     return regex.test(formattedDate);
   } catch (err) {
-    console.error("Некорректное регулярное выражение:", err);
+    console.error("Invalid regular expression:", err);
     return false;
   }
 };
 
-/**
- * Получает сообщение об ошибке валидации
- * @param fieldType - тип поля (text, date, etc.)
- * @returns сообщение об ошибке
- */
 export const getValidationErrorMessage = (
   fieldType: string = "text",
 ): string => {
@@ -61,11 +40,6 @@ export const getValidationErrorMessage = (
   }
 };
 
-/**
- * Проверяет, является ли регулярное выражение валидным
- * @param regexp - строка с регулярным выражением
- * @returns true если regex валидный, false в противном случае
- */
 export const isValidRegex = (regexp: string): boolean => {
   try {
     new RegExp(regexp);
