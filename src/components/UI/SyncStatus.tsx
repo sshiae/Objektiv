@@ -1,7 +1,7 @@
 import React from "react";
 import { StyleSheet, TouchableOpacity, View } from "react-native";
 import Colors from "../../constants/Colors";
-import SyncManager from "../../services/SyncManager";
+import SyncManager from "../../services/network/SyncManager";
 import { Text } from "../UI";
 
 interface SyncStatusProps {

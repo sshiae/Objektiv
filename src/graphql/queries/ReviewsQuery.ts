@@ -86,10 +86,10 @@ export const GET_REVIEW_BY_ID = gql`
       id
       status
       templateId
-      steps {
+      fields {
         id
         reviewId
-        reviewTemplateStepId
+        reviewTemplateFieldId
         data
         createdAt
         updatedAt
@@ -118,6 +118,11 @@ export const GET_REVIEW_BY_ID = gql`
             updatedAt
             deletedAt
           }
+        }
+      }
+      object {
+        objectType {
+          title
         }
       }
     }

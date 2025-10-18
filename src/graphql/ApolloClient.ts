@@ -1,8 +1,8 @@
 import { ApolloClient, ApolloLink, InMemoryCache } from "@apollo/client";
 import { HttpLink } from "@apollo/client/link/http";
 import { Observable } from "@apollo/client/utilities";
-import GraphQLDecorator from "../services/GraphQLDecorator";
-import StorageService from "../services/StorageService";
+import GraphQLDecorator from "../services/graphql/GraphQLDecorator";
+import StorageService from "../services/local/StorageService";
 import { rootStore } from "../store/RootStore";
 import { navigateToLogin } from "../utils/NavigationUtils";
 
