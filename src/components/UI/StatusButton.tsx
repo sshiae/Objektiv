@@ -1,6 +1,6 @@
 import React from "react";
 import { StyleSheet, TouchableOpacity } from "react-native";
-import { ReviewStatus } from "../../@types/graphql/CheckTypes";
+import { ReviewStatus } from "../../@types/graphql/Types";
 import Colors from "../../constants/Colors";
 import { Text } from "../UI";
 

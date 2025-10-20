@@ -1,11 +1,10 @@
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import React from "react";
-import CheckCompletionScreen from "../screens/CheckCompletionScreen";
-import CheckSectionsScreen from "../screens/CheckSectionsScreen";
-import ChecksListScreen from "../screens/ChecksListScreen";
-import CheckStepScreen from "../screens/CheckStepScreen";
-import LoginScreen from "../screens/LoginScreen";
-import StorageDebugScreen from "../screens/StorageDebugScreen";
+import LoginScreen from "../screens/auth/LoginScreen";
+import CheckCompletionScreen from "../screens/checkCompletion/CheckCompletionScreen";
+import ChecksListScreen from "../screens/checkList/ChecksListScreen";
+import CheckSectionsScreen from "../screens/checkSectionList/CheckSectionsScreen";
+import CheckStepScreen from "../screens/checkStep/CheckStepScreen";
 
 export const Stack = createNativeStackNavigator();
 
@@ -13,15 +12,8 @@ export const RootNavigator = () => {
   return (
     <Stack.Navigator
       screenOptions={{ headerShown: false }}
-      initialRouteName={__DEV__ ? "StorageDebug" : "Login"}
+      initialRouteName={"Login"}
     >
-      {__DEV__ && (
-        <Stack.Screen
-          name="StorageDebug"
-          component={StorageDebugScreen}
-          options={{ title: "Storage Debug" }}
-        />
-      )}
       <Stack.Screen
         name="Login"
         component={LoginScreen}

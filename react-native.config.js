@@ -1,7 +1,7 @@
 module.exports = {
   project: {
     android: {
-      packageName: "com.shiae.objektiv",
+      packageName: "com.objektiv",
       sourceDir: "./android",
       appName: "app",
     },

@@ -1,8 +1,8 @@
-import AuthStore from "./AuthStore";
-import CheckCompletionStore from "./CheckCompletionStore";
-import CheckSectionsStore from "./CheckSectionsStore";
-import CheckStepStore from "./CheckStepStore";
-import ChecksStore from "./ChecksStore";
+import AuthStore from "./auth/AuthStore";
+import CheckCompletionStore from "./checks/CheckCompletionStore";
+import CheckSectionsStore from "./checks/CheckSectionsStore";
+import CheckStepStore from "./checks/CheckStepStore";
+import ChecksStore from "./checks/ChecksStore";
 
 export class RootStore {
   authStore: AuthStore;

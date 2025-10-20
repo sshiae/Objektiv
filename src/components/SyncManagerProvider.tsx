@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Text } from "../components/UI";
-import SyncManager from "../services/SyncManager";
+import SyncManager from "../services/network/SyncManager";
 
 interface SyncManagerProviderProps {
   children: React.ReactNode;

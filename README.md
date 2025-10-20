@@ -1,30 +1,25 @@
-# Objektiv - Мобильное приложение для проверок
+# Objektiv — мобильное приложение для проверок
 
-Мобильное приложение для проведения проверок с динамическими формами, построенное на React Native и Expo.
+Мобильное приложение на React Native + Expo для проведения проверок с динамическими шагами/секциями, офлайн-режимом и GraphQL.
 
-## 🚀 Особенности
+## 🚀 Ключевые возможности
 
-- **Динамические формы** - Гибкая система полей с различными типами (текст, выбор, файлы, дата, местоположение)
-- **Управление состоянием** - MobX для реактивного управления состоянием
-- **Навигация** - React Navigation с защищенными маршрутами
-- **Типизация** - Полная поддержка TypeScript
-- **UI компоненты** - Переиспользуемая библиотека компонентов
-- **Валидация** - Встроенная валидация полей с регулярными выражениями
-- **GraphQL** - Интеграция с GraphQL API
-- **Офлайн поддержка** - Локальное хранение данных
+- Динамические формы (текст, селекты, дата, файлы, гео)
+- Моки для быстрой проверки логики (проверки и авторизация)
+- Офлайн-режим (MMKV + кэширование, отложенная синхронизация)
+- GraphQL (Apollo Client)
+- MobX stores и переиспользуемые UI-компоненты
 
 ## 📋 Требования
 
-- **Node.js** LTS (рекомендуется 18+)
-- **npm** или **yarn**
-- **Expo CLI** (`npm install -g @expo/cli`)
-- **EAS CLI** (`npm install -g eas-cli`) - для сборки
-- **VS Code** (рекомендуется)
+- Node.js LTS (рекомендуется 18+)
+- npm или yarn
+- Expo CLI (`npm i -g @expo/cli`)
+- EAS CLI (`npm i -g eas-cli`) — для облачной сборки
 
 ## 🛠 Установка и запуск
 
 ```bash
-# Клонирование репозитория
 git clone <repository-url>
 cd objektiv
 
@@ -32,32 +27,43 @@ cd objektiv
 npm install
 
 # Подготовка husky hooks
-npm run prepare
+npm run prepare        # husky hooks
 
 # Генерация GraphQL типов
-npm run codegen
+npm run codegen        # GraphQL типы
 
 # Запуск в режиме разработки
-npm start
+npm start              # Expo dev server
 ```
 
-## 📱 Доступные команды
+### Android: пакет и локальная сборка
+
+- Пакет приложения: `com.objektiv`
+- APK локально:
+```bash
+cd android
+./gradlew clean
+./gradlew assembleDebug
+```
+APK: `android/app/build/outputs/apk/debug/`.
+
+## 📱 Скрипты
 
 ```bash
 # Разработка
-npm start              # Запуск Expo dev server
-npm run android        # Запуск на Android
-npm run ios           # Запуск на iOS
-npm run web           # Запуск веб-версии
+npm start
+npm run android
+npm run ios
+npm run web
 
 # Сборка
-npx expo prebuild     # Подготовка нативных файлов
-eas build --platform all  # Сборка через EAS
+npx expo prebuild
+eas build --platform all
 
 # Качество кода
-npm run lint          # ESLint проверка
-npm run codegen       # Генерация GraphQL типов
-npm run codegen:watch # Автоматическая генерация типов
+npm run lint
+npm run codegen
+npm run codegen:watch
 
 # Генерация ассетов (иконки, splash, iOS AppIcon)
 npm run generate:assets
@@ -66,12 +72,10 @@ npm run generate:assets
 rm -rf node_modules/ package-lock.json && npm install
 ```
 
-## 🎯 Иконки и Splash Screen
+## 🎨 Ассеты и Splash
 
 - Конфигурация иконок и сплэша задаётся в `app.config.ts`/`app.json`.
-- Показ/скрытие сплэша управляется через `expo-splash-screen` в `App.tsx`:
-  - `preventAutoHideAsync()` вызывается при старте
-  - `hideAsync()` вызывается на событии `NavigationContainer.onReady`
+- Показ/скрытие сплэша управляется через `expo-splash-screen` в `App.tsx`.
 
 ### Генерация ассетов
 
@@ -106,23 +110,19 @@ npx expo prebuild -p android --clean && npm run android
   - файлы `scripts/**/*.js` работают с `__dirname`, `require`, и т.п.
 - Запуск проверки: `npm run lint`
 
-## 🏗 Архитектура проекта
+## 🏗 Архитектура
 
 ```
 src/
-├── @types/           # TypeScript типы
-│   └── graphql/     # GraphQL схемы и типы
-├── components/       # Переиспользуемые компоненты
-│   ├── DynamicFields/ # Динамические поля форм
-│   └── UI/          # UI компоненты (Button, Input, Text, etc.)
-├── constants/        # Константы (цвета, размеры, стили)
-├── graphql/         # GraphQL клиент и операции
-├── navigation/      # Навигация и маршруты
-├── screens/         # Экраны приложения
-├── services/        # Сервисы (API, хранилище)
-├── store/           # MobX stores
-├── utils/           # Утилиты и хелперы
-└── types/           # Общие типы
+├── @types/                # Типы (GraphQL и доменные)
+├── components/            # Общие компоненты (UI, провайдеры)
+├── constants/             # Цвета/темы/отступы
+├── graphql/               # Apollo Client и операции
+├── navigation/            # Стек/роутинг/guards
+├── screens/               # Экраны (список, секции, шаг, завершение)
+├── services/              # checks/, auth/, local/, network/
+├── store/                 # MobX stores
+└── utils/                 # Утилиты (DevTools, валидация и т.п.)
 ```
 
 ## 📱 Основные экраны
@@ -132,7 +132,6 @@ src/
 - **CheckSectionsScreen** - Секции конкретной проверки
 - **CheckStepScreen** - Выполнение шага проверки
 - **CheckCompletionScreen** - Завершение проверки
-- **StorageDebugScreen** - Отладка локального хранилища (MMKV)
 
 ## 🧩 Компоненты
 
@@ -179,6 +178,36 @@ GRAPHQL_URL=https://your-graphql-endpoint.com/graphql
 ```
 
 ### GraphQL Codegen
+
+### Режимы разработки и моки
+
+В проекте есть DevTools и флаги отладки в `src/config/Debug.ts`:
+
+- `USE_MOCK_CHECKS`: моки для проверок (список/детали, секции/шаги)
+- `USE_MOCK_AUTH`: моки для авторизации
+
+DevTools инициализируются в дев-режиме; доступны команды в консоли:
+```js
+// Включить/выключить моки проверок
+window.__DEBUG_TOOLS__.setMockChecks(true)
+window.__DEBUG_TOOLS__.toggleMockChecks()
+
+// Включить/выключить моки авторизации
+window.__DEBUG_TOOLS__.setMockAuth(true)
+window.__DEBUG_TOOLS__.toggleMockAuth()
+
+// Просмотреть текущую конфигурацию
+window.__DEBUG_TOOLS__.getDebugConfig()
+```
+
+Мок-данные:
+- Проверки: `src/services/checks/mocks/MockChecks.ts`
+  - Плоский шаблон (без разделов)
+  - Шаблон с разделами (родительские + дочерние шаги)
+- Авторизация: `src/services/auth/mocks/MockAuth.ts`
+  - Пользователи: `user1/Passw0rd!`, `user2/Passw0rd!`
+
+Важно: при отключении флагов всё работает в штатном режиме (сетевые вызовы).
 
 Конфигурация в `codegen.js`:
 - Автоматическая генерация TypeScript типов
@@ -286,3 +315,18 @@ npx expo run:ios
 2. Убедитесь, что все зависимости установлены
 3. Проверьте переменные окружения
 4. Очистите кэш: `npm start -- --clear`
+
+## 🧭 Навигация и синтетический раздел
+- Если у проверки нет реальных разделов, создаётся синтетический раздел с ID `0` (скрытый для пользователя) — сразу открываются шаги.
+- Построение секций: `services/checks/CheckSectionsService.ts`
+- Загрузка шага: `services/checks/CheckStepService.ts` (учитывает `sectionId=0`)
+
+## 🧪 Линтинг / Типы / Troubleshooting
+```bash
+npm run lint
+npx tsc --noEmit
+
+# Если при clean падает externalNativeBuildClean*
+cd android
+./gradlew clean -x :app:externalNativeBuildCleanDebug -x :app:externalNativeBuildCleanRelease
+```

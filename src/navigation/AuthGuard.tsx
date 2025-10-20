@@ -6,6 +6,7 @@ import { useStore } from "../store";
 export const AuthGuard = observer(
   ({ children }: { children: React.ReactNode }) => {
     const { authStore } = useStore();
+    console.log("Token:", authStore.accessToken);
     const navigation = useNavigation<any>();
 
     useEffect(() => {
@@ -17,5 +18,5 @@ export const AuthGuard = observer(
     }, [authStore.isAuthenticated, navigation]);
 
     return <>{children}</>;
-  },
+  }
 );

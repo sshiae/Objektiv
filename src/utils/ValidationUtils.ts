@@ -28,7 +28,7 @@ export const validateDateByRegex = (date: Date, regexp: string): boolean => {
 };
 
 export const getValidationErrorMessage = (
-  fieldType: string = "text",
+  fieldType: string = "text"
 ): string => {
   switch (fieldType) {
     case "date":
@@ -48,3 +48,9 @@ export const isValidRegex = (regexp: string): boolean => {
     return false;
   }
 };
+
+export const isDefined = <T>(value: T | null | undefined): value is T =>
+  value !== null && value !== undefined;
+
+export const areDefined = (...values: any[]): boolean =>
+  values.every((v) => v !== null && v !== undefined);

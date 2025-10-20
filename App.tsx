@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { enableScreens } from "react-native-screens";
 import SyncManagerProvider from "./src/components/SyncManagerProvider";
+import { AlertHost } from "./src/components/UI";
 import { AuthGuard } from "./src/navigation/AuthGuard";
 import { RootNavigator } from "./src/navigation/Navigation";
 import { RootStoreProvider } from "./src/store";
@@ -35,7 +36,7 @@ export default function App() {
   const onNavigationReady = useCallback(async () => {
     try {
       await SplashScreen.hideAsync();
-    } catch (e) {
+    } catch {
       // no-op: hiding twice throws; ignore
     }
   }, []);
@@ -55,6 +56,7 @@ export default function App() {
             <AuthGuard>
               <RootNavigator />
             </AuthGuard>
+            <AlertHost />
           </NavigationContainer>
         </RootStoreProvider>
       </SyncManagerProvider>
