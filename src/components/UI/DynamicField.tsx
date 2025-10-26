@@ -1,5 +1,16 @@
-import React, { useState } from "react";
-import { Modal, StyleSheet, TouchableOpacity, View } from "react-native";
+import MediaManager, {
+  EncryptedMediaItem,
+} from "@/src/services/media/MediaManager";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
+import { Image } from "expo-image";
+import React, { useCallback, useEffect, useState } from "react";
+import {
+  Modal,
+  ScrollView,
+  StyleSheet,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import { FieldParameters, FieldType } from "../../@types/graphql/Types";
 import Colors from "../../constants/Colors";
 import { BorderRadius, Spacing } from "../../constants/UI";
@@ -14,6 +25,8 @@ interface DynamicFieldProps {
   title: string;
   parameters: FieldParameters;
   isRequired: boolean;
+  fieldId?: string;
+  context?: { reviewId: number; sectionId: number; stepIndex: number };
   value?: any;
   onChange: (value: any) => void;
   error?: string;
@@ -24,18 +37,82 @@ const DynamicField: React.FC<DynamicFieldProps> = ({
   title,
   parameters,
   isRequired,
+  fieldId,
+  context,
   value,
   onChange,
   error,
 }) => {
+  const navigation = useNavigation<any>();
   const [selectedOptions, setSelectedOptions] = useState<string[]>([]);
   const [stringValidationError, setStringValidationError] =
     useState<string>("");
   const [textValidationError, setTextValidationError] = useState<string>("");
   const [showCalendar, setShowCalendar] = useState(false);
+  const [media, setMedia] = useState<EncryptedMediaItem[]>([]);
+
+  const loadMedia = useCallback(async () => {
+    if (!context || !fieldId) return;
+    const fieldKey = MediaManager.buildFieldKey({
+      reviewId: context.reviewId,
+      sectionId: context.sectionId,
+      stepIndex: context.stepIndex,
+      fieldId,
+    });
+    const list = await MediaManager.listItems(fieldKey);
+    setMedia(list);
+    onChange(list.map((i: EncryptedMediaItem) => i.id));
+  }, [context?.reviewId, context?.sectionId, context?.stepIndex, fieldId]);
+
+  useEffect(() => {
+    loadMedia();
+  }, [loadMedia]);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadMedia();
+      return () => {};
+    }, [loadMedia])
+  );
+
+  const Thumbnail: React.FC<{
+    item: EncryptedMediaItem;
+    onDelete: () => void;
+  }> = ({ item, onDelete }) => {
+    const [uri, setUri] = useState<string>("");
+    useEffect(() => {
+      let mounted = true;
+      (async () => {
+        try {
+          const previewUri = await MediaManager.getPreviewUri(item);
+          if (mounted) setUri(previewUri);
+        } catch (e) {
+          console.warn("Preview error", e);
+        }
+      })();
+      return () => {
+        mounted = false;
+      };
+    }, [item]);
+    return (
+      <View style={styles.thumbItem}>
+        {!!uri && (
+          <Image
+            source={{ uri }}
+            style={styles.thumbImage}
+            contentFit="cover"
+          />
+        )}
+        <TouchableOpacity style={styles.thumbRemove} onPress={onDelete}>
+          <Text style={styles.thumbRemoveText}>✕</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  };
 
   const renderFileField = () => {
-    const { file_type } = parameters;
+    const fileType =
+      (parameters as any).fileType || (parameters as any).file_type;
 
     return (
       <View style={styles.fieldContainer}>
@@ -43,25 +120,64 @@ const DynamicField: React.FC<DynamicFieldProps> = ({
           {title} {isRequired && <Text style={styles.required}>*</Text>}
         </Text>
 
-        {file_type?.photo && (
+        {fileType?.photo && (
           <View style={styles.fileSection}>
             <Text variant="body" style={styles.fileLabel}>
-              Фотографии ({file_type.photo.min}-{file_type.photo.max} шт.)
+              Фотографии ({fileType.photo.min}-{fileType.photo.max} шт.)
             </Text>
-            <TouchableOpacity style={styles.fileButton}>
+            <TouchableOpacity
+              style={styles.fileButton}
+              onPress={() =>
+                context &&
+                fieldId &&
+                navigation.navigate("Camera", {
+                  reviewId: context.reviewId,
+                  sectionId: context.sectionId,
+                  stepIndex: context.stepIndex,
+                  fieldId,
+                })
+              }
+            >
               <Text variant="body" style={styles.fileButtonText}>
                 📷 Прикрепить фото
               </Text>
             </TouchableOpacity>
+            {media.length > 0 && (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={styles.thumbsRow}
+              >
+                {media.map((m) => (
+                  <Thumbnail
+                    key={m.id}
+                    item={m}
+                    onDelete={async () => {
+                      if (!context || !fieldId) return;
+                      const fieldKey = MediaManager.buildFieldKey({
+                        reviewId: context.reviewId,
+                        sectionId: context.sectionId,
+                        stepIndex: context.stepIndex,
+                        fieldId,
+                      });
+                      await MediaManager.removeItem({ fieldKey, itemId: m.id });
+                      const list = await MediaManager.listItems(fieldKey);
+                      setMedia(list);
+                      onChange(list.map((i: EncryptedMediaItem) => i.id));
+                    }}
+                  />
+                ))}
+              </ScrollView>
+            )}
           </View>
         )}
 
-        {file_type?.video && (
+        {fileType?.video && (
           <View style={styles.fileSection}>
             <Text variant="body" style={styles.fileLabel}>
-              Видео ({file_type.video.min}-{file_type.video.max} шт.,
-              {file_type.video.duration_min}-{file_type.video.duration_max}{" "}
-              сек.)
+              Видео ({fileType.video.min}-{fileType.video.max} шт.,
+              {fileType.video.durationMin ?? fileType.video.duration_min}-
+              {fileType.video.durationMax ?? fileType.video.duration_max} сек.)
             </Text>
             <TouchableOpacity style={styles.fileButton}>
               <Text variant="body" style={styles.fileButtonText}>
@@ -81,24 +197,26 @@ const DynamicField: React.FC<DynamicFieldProps> = ({
   };
 
   const renderSelectField = () => {
-    const { options = [], max_select = 1 } = parameters;
+    const options = (parameters as any).options || [];
+    const maxSelect =
+      (parameters as any).maxSelect ?? (parameters as any).max_select ?? 1;
 
     const handleOptionSelect = (optionUuid: string) => {
       let newSelection = [...selectedOptions];
 
-      if (max_select === 1) {
+      if (maxSelect === 1) {
         newSelection = selectedOptions.includes(optionUuid) ? [] : [optionUuid];
       } else {
         if (selectedOptions.includes(optionUuid)) {
           newSelection = selectedOptions.filter((id) => id !== optionUuid);
         } else {
-          if (newSelection.length < max_select) {
+          if (newSelection.length < maxSelect) {
             newSelection.push(optionUuid);
           } else {
             AppAlert.alert({
               type: "warning",
               title: "Ошибка",
-              message: `Можно выбрать максимум ${max_select} вариантов`,
+              message: `Можно выбрать максимум ${maxSelect} вариантов`,
             });
             return;
           }
@@ -116,7 +234,7 @@ const DynamicField: React.FC<DynamicFieldProps> = ({
         </Text>
 
         <View style={styles.optionsContainer}>
-          {options.map((option) => (
+          {options.map((option: any) => (
             <TouchableOpacity
               key={option.uuid}
               style={[
@@ -492,6 +610,41 @@ const styles = StyleSheet.create({
   calendarButtonText: {
     color: Colors.light.textSecondary,
     fontWeight: "500",
+  },
+  thumbsRow: {
+    marginTop: Spacing.md,
+    gap: Spacing.sm,
+  },
+  thumbItem: {
+    width: 80,
+    height: 80,
+    marginRight: Spacing.sm,
+    borderRadius: BorderRadius.md,
+    overflow: "hidden",
+    position: "relative",
+    backgroundColor: Colors.light.inputBg,
+    borderWidth: 1,
+    borderColor: Colors.light.inputBorder,
+  },
+  thumbImage: {
+    width: "100%",
+    height: "100%",
+  },
+  thumbRemove: {
+    position: "absolute",
+    top: 4,
+    right: 4,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: "rgba(0,0,0,0.6)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  thumbRemoveText: {
+    color: Colors.light.white,
+    fontSize: 12,
+    fontWeight: "bold",
   },
   modalOverlay: {
     flex: 1,

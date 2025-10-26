@@ -204,6 +204,8 @@ const CheckStepScreen = observer(() => {
               title={field.title}
               parameters={field.parameters}
               isRequired={field.isRequired}
+              fieldId={field.id.toString()}
+              context={{ reviewId, sectionId, stepIndex }}
               value={checkStepStore.formData[field.id]}
               onChange={(value) =>
                 handleFieldChange(field.id.toString(), value)

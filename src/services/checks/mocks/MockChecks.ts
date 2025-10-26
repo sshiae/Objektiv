@@ -105,6 +105,11 @@ const child11 = stepChild(2101, 2001, "Шаг 1.1 — Дверь", "Провер
     true
   ),
   field("Примечания", "9c1d2e3f-4051-4213-87ef-a08f9e7d6c33", "text", false),
+  field("Фото двери", "a1b2c3d4-5e6f-4718-8b9c-0d1e2f3a4b45", "file", false, {
+    fileType: {
+      photo: { min: 1, max: 5 },
+    },
+  }),
 ]);
 const child12 = stepChild(2102, 2001, "Шаг 1.2 — Холл", "Проверка холла", [
   field("Освещение", "0d2e3f40-5162-4314-8810-b19fa08e7d35", "text", true),
@@ -140,7 +145,8 @@ function field(
   title: string,
   branchUuid: string,
   type: any,
-  isRequired: boolean
+  isRequired: boolean,
+  parameters?: any
 ): ReviewTemplateField {
   return {
     id: Math.floor(Math.random() * 1000000),
@@ -148,7 +154,7 @@ function field(
     branchUuid,
     templateId: 0,
     type,
-    parameters: {},
+    parameters: parameters || {},
     isRequired,
     createdAt: nowIso(),
     updatedAt: nowIso(),

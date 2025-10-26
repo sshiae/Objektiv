@@ -1,6 +1,7 @@
 const Colors = {
   light: {
     white: "#fff",
+    black: "#000",
     background: "#fff",
     primary: "#0b76ff",
     primaryShadow: "#0b76ff",
