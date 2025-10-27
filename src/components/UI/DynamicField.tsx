@@ -95,7 +95,21 @@ const DynamicField: React.FC<DynamicFieldProps> = ({
       };
     }, [item]);
     return (
-      <View style={styles.thumbItem}>
+      <TouchableOpacity
+        style={styles.thumbItem}
+        onPress={() => {
+          if (!context || !fieldId) return;
+          navigation.navigate("PhotoPreview", {
+            reviewId: context.reviewId,
+            sectionId: context.sectionId,
+            stepIndex: context.stepIndex,
+            fieldId,
+            fileUri: uri,
+            replaceItemId: item.id,
+          });
+        }}
+        activeOpacity={0.8}
+      >
         {!!uri && (
           <Image
             source={{ uri }}
@@ -106,7 +120,7 @@ const DynamicField: React.FC<DynamicFieldProps> = ({
         <TouchableOpacity style={styles.thumbRemove} onPress={onDelete}>
           <Text style={styles.thumbRemoveText}>✕</Text>
         </TouchableOpacity>
-      </View>
+      </TouchableOpacity>
     );
   };
 

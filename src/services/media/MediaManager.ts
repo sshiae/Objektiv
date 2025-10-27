@@ -219,7 +219,6 @@ export default class MediaManager {
     if (item.thumbPath && (await ensureFileExists(item.thumbPath))) {
       return `file://${item.thumbPath}`;
     }
-    // Fallback for legacy items: decrypt and write a small preview file
     const previewOut = `${MEDIA_ROOT_DIR}${item.id}_thumb.jpg`;
     try {
       const base64 = await decryptFileToBase64(item.path);
@@ -233,5 +232,18 @@ export default class MediaManager {
     } catch {
       return await this.getPreviewDataUri(item);
     }
+  }
+
+  static async replaceEncryptedImage(params: {
+    fieldKey: string;
+    itemId: string;
+    localFileUri: string;
+  }): Promise<EncryptedMediaItem> {
+    await this.removeItem({ fieldKey: params.fieldKey, itemId: params.itemId });
+    const newItem = await this.addEncryptedImage({
+      fieldKey: params.fieldKey,
+      localFileUri: params.localFileUri,
+    });
+    return newItem;
   }
 }

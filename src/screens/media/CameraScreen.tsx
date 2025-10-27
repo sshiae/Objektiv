@@ -15,12 +15,13 @@ type RouteParams = {
   sectionId: number;
   stepIndex: number;
   fieldId: string;
+  replaceItemId?: string;
 };
 
 const CameraScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const route = useRoute();
-  const { reviewId, sectionId, stepIndex, fieldId } =
+  const { reviewId, sectionId, stepIndex, fieldId, replaceItemId } =
     route.params as RouteParams;
   const device = useCameraDevice("back");
   const { hasPermission, requestPermission } = useCameraPermission();
@@ -54,6 +55,7 @@ const CameraScreen: React.FC = () => {
         stepIndex,
         fieldId,
         fileUri,
+        ...(replaceItemId ? { replaceItemId } : {}),
       });
     } catch (e) {
       console.error(e);
@@ -144,24 +146,24 @@ const styles = StyleSheet.create({
   camera: { flex: 1 },
   controls: {
     position: "absolute",
-    bottom: Spacing.xl,
+    bottom: Spacing.lg,
     left: 0,
     right: 0,
-    paddingHorizontal: Spacing.xl,
+    paddingHorizontal: 0,
     alignItems: "center",
   },
   closeBtn: {
     position: "absolute",
-    top: Spacing.xl,
-    left: Spacing.xl,
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: "rgba(0,0,0,0.5)",
+    top: Spacing.lg,
+    left: Spacing.lg,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: "rgba(0,0,0,0.35)",
     alignItems: "center",
     justifyContent: "center",
   },
-  closeText: { color: Colors.light.white, fontSize: 16 },
+  closeText: { color: Colors.light.white, fontSize: 14 },
   center: {
     flex: 1,
     alignItems: "center",
@@ -169,19 +171,19 @@ const styles = StyleSheet.create({
     padding: Spacing.xl,
   },
   shutterOuter: {
-    width: 78,
-    height: 78,
-    borderRadius: 39,
-    borderWidth: 6,
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    borderWidth: 4,
     borderColor: Colors.light.white,
     backgroundColor: "rgba(255,255,255,0.08)",
     alignItems: "center",
     justifyContent: "center",
   },
   shutterInner: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     backgroundColor: Colors.light.white,
   },
   shutterDisabled: {
