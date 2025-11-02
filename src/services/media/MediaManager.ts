@@ -7,10 +7,19 @@ import * as SecureStore from "expo-secure-store";
 export type EncryptedMediaItem = {
   id: string;
   path: string;
+  originalPath?: string;
   createdAt: number;
   sizeBytes: number;
   mimeType: string;
   thumbPath?: string;
+  location?: {
+    latitude: number;
+    longitude: number;
+    accuracyMeters: number;
+    timestamp: number;
+    source?: string;
+    isJammingSuspected?: boolean;
+  };
 };
 
 const MEDIA_ROOT_DIR = `${
@@ -100,6 +109,12 @@ async function compressForStorage(localFileUri: string): Promise<string> {
   return manipulated.uri;
 }
 
+function fileExtFromMime(mime: string): string {
+  if (mime === "image/png") return ".png";
+  if (mime === "image/jpeg") return ".jpg";
+  return ".jpg";
+}
+
 async function encryptBase64ToFile(
   base64: string,
   outFilePath: string
@@ -150,15 +165,35 @@ export default class MediaManager {
   static async addEncryptedImage(params: {
     fieldKey: string;
     localFileUri: string;
+    location?: {
+      latitude: number;
+      longitude: number;
+      accuracyMeters: number;
+      timestamp: number;
+      source?: string;
+      isJammingSuspected?: boolean;
+    };
   }): Promise<EncryptedMediaItem> {
     await ensureMediaDir();
     const id = generateId();
     const targetPath = `${MEDIA_ROOT_DIR}${id}.enc`;
+    const originalEncPath = `${MEDIA_ROOT_DIR}${id}_orig.enc`;
     const compressedUri = await compressForStorage(params.localFileUri);
     const base64 = await FileSystem.readAsStringAsync(compressedUri, {
       encoding: "base64" as any,
     });
     const sizeBytes = await encryptBase64ToFile(base64, targetPath);
+
+    // Store original (full-resolution) encrypted alongside, for full-size viewing on demand
+    try {
+      const originalBase64 = await FileSystem.readAsStringAsync(
+        params.localFileUri,
+        { encoding: "base64" as any }
+      );
+      await encryptBase64ToFile(originalBase64, originalEncPath);
+    } catch {
+      // If original encryption fails, continue with compressed only
+    }
 
     const mimeType = guessMimeTypeFromPath(params.localFileUri);
     const thumbPath = `${MEDIA_ROOT_DIR}${id}_thumb.jpg`;
@@ -170,10 +205,14 @@ export default class MediaManager {
     const item: EncryptedMediaItem = {
       id,
       path: targetPath,
+      originalPath: (await ensureFileExists(originalEncPath))
+        ? originalEncPath
+        : undefined,
       createdAt: Date.now(),
       sizeBytes,
       mimeType,
       thumbPath: (await ensureFileExists(thumbPath)) ? thumbPath : undefined,
+      location: params.location,
     };
 
     const index = await readIndex();
@@ -198,6 +237,18 @@ export default class MediaManager {
       const info = await FileSystem.getInfoAsync(item.path);
       if (info.exists) {
         await FileSystem.deleteAsync(item.path, { idempotent: true });
+      }
+      if (item.originalPath) {
+        const oinfo = await FileSystem.getInfoAsync(item.originalPath);
+        if (oinfo.exists) {
+          await FileSystem.deleteAsync(item.originalPath, { idempotent: true });
+        }
+      }
+      if (item.thumbPath) {
+        const tinfo = await FileSystem.getInfoAsync(item.thumbPath);
+        if (tinfo.exists) {
+          await FileSystem.deleteAsync(item.thumbPath, { idempotent: true });
+        }
       }
     }
   }
@@ -238,12 +289,33 @@ export default class MediaManager {
     fieldKey: string;
     itemId: string;
     localFileUri: string;
+    location?: {
+      latitude: number;
+      longitude: number;
+      accuracyMeters: number;
+      timestamp: number;
+      source?: string;
+      isJammingSuspected?: boolean;
+    };
   }): Promise<EncryptedMediaItem> {
     await this.removeItem({ fieldKey: params.fieldKey, itemId: params.itemId });
     const newItem = await this.addEncryptedImage({
       fieldKey: params.fieldKey,
       localFileUri: params.localFileUri,
+      location: params.location,
     });
     return newItem;
+  }
+
+  static async getFullResUri(item: EncryptedMediaItem): Promise<string> {
+    // Prefer original if available; fall back to compressed path
+    const sourcePath = item.originalPath || item.path;
+    const base64 = await decryptFileToBase64(sourcePath);
+    const ext = fileExtFromMime(item.mimeType);
+    const out = `${MEDIA_ROOT_DIR}${item.id}_full${ext}`;
+    await FileSystem.writeAsStringAsync(out, base64, {
+      encoding: "base64" as any,
+    });
+    return `file://${out}`;
   }
 }

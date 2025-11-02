@@ -5,6 +5,7 @@ import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { Image } from "expo-image";
 import React, { useCallback, useEffect, useState } from "react";
 import {
+  ActivityIndicator,
   Modal,
   ScrollView,
   StyleSheet,
@@ -61,7 +62,9 @@ const DynamicField: React.FC<DynamicFieldProps> = ({
     });
     const list = await MediaManager.listItems(fieldKey);
     setMedia(list);
-    onChange(list.map((i: EncryptedMediaItem) => i.id));
+    if (list.length > 0) {
+      onChange(list.map((i: EncryptedMediaItem) => i.id));
+    }
   }, [context?.reviewId, context?.sectionId, context?.stepIndex, fieldId]);
 
   useEffect(() => {
@@ -80,6 +83,7 @@ const DynamicField: React.FC<DynamicFieldProps> = ({
     onDelete: () => void;
   }> = ({ item, onDelete }) => {
     const [uri, setUri] = useState<string>("");
+    const [opening, setOpening] = useState<boolean>(false);
     useEffect(() => {
       let mounted = true;
       (async () => {
@@ -97,17 +101,34 @@ const DynamicField: React.FC<DynamicFieldProps> = ({
     return (
       <TouchableOpacity
         style={styles.thumbItem}
-        onPress={() => {
+        onPress={async () => {
           if (!context || !fieldId) return;
-          navigation.navigate("PhotoPreview", {
-            reviewId: context.reviewId,
-            sectionId: context.sectionId,
-            stepIndex: context.stepIndex,
-            fieldId,
-            fileUri: uri,
-            replaceItemId: item.id,
-          });
+          try {
+            setOpening(true);
+            const fullUri = await MediaManager.getFullResUri(item);
+            navigation.navigate("PhotoPreview", {
+              reviewId: context.reviewId,
+              sectionId: context.sectionId,
+              stepIndex: context.stepIndex,
+              fieldId,
+              fileUri: fullUri,
+              replaceItemId: item.id,
+            });
+          } catch (e) {
+            // Fallback to current preview uri if full-res fails
+            navigation.navigate("PhotoPreview", {
+              reviewId: context.reviewId,
+              sectionId: context.sectionId,
+              stepIndex: context.stepIndex,
+              fieldId,
+              fileUri: uri,
+              replaceItemId: item.id,
+            });
+          } finally {
+            setOpening(false);
+          }
         }}
+        disabled={opening}
         activeOpacity={0.8}
       >
         {!!uri && (
@@ -116,6 +137,11 @@ const DynamicField: React.FC<DynamicFieldProps> = ({
             style={styles.thumbImage}
             contentFit="cover"
           />
+        )}
+        {opening && (
+          <View style={styles.thumbLoadingOverlay}>
+            <ActivityIndicator size="small" color={Colors.light.white} />
+          </View>
         )}
         <TouchableOpacity style={styles.thumbRemove} onPress={onDelete}>
           <Text style={styles.thumbRemoveText}>✕</Text>
@@ -643,6 +669,16 @@ const styles = StyleSheet.create({
   thumbImage: {
     width: "100%",
     height: "100%",
+  },
+  thumbLoadingOverlay: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: "rgba(0,0,0,0.35)",
+    alignItems: "center",
+    justifyContent: "center",
   },
   thumbRemove: {
     position: "absolute",

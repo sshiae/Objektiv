@@ -1,3 +1,4 @@
+import LocationService from "@/src/services/location/LocationService";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { StyleSheet, TouchableOpacity, View } from "react-native";
@@ -27,6 +28,8 @@ const CameraScreen: React.FC = () => {
   const { hasPermission, requestPermission } = useCameraPermission();
   const cameraRef = useRef<any>(null);
   const [isTakingPhoto, setIsTakingPhoto] = useState(false);
+  const [accuracy, setAccuracy] = useState<number | null>(null);
+  const [jam, setJam] = useState<boolean>(false);
 
   useEffect(() => {
     (async () => {
@@ -35,6 +38,23 @@ const CameraScreen: React.FC = () => {
       }
     })();
   }, [hasPermission, requestPermission]);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      await LocationService.requestPermissions();
+      while (active) {
+        const loc = await LocationService.getPreciseLocation();
+        if (!active) break;
+        setAccuracy(loc?.accuracyMeters ?? null);
+        setJam(!!loc?.isJammingSuspected);
+        await new Promise((r) => setTimeout(r, 1500));
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const onClose = useCallback(() => {
     navigation.goBack();
@@ -123,6 +143,14 @@ const CameraScreen: React.FC = () => {
           <Text style={styles.closeText}>✕</Text>
         </TouchableOpacity>
 
+        {!!accuracy && (
+          <View style={styles.accuracyPill}>
+            <Text style={styles.accuracyText}>
+              ≈ {Math.round(accuracy)} м{jam ? " • возможные помехи" : ""}
+            </Text>
+          </View>
+        )}
+
         <View style={styles.controls}>
           <TouchableOpacity
             onPress={onTakePhoto}
@@ -164,6 +192,18 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   closeText: { color: Colors.light.white, fontSize: 14 },
+  accuracyPill: {
+    position: "absolute",
+    top: Spacing.lg,
+    right: Spacing.lg,
+    paddingHorizontal: 10,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: "rgba(0,0,0,0.35)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  accuracyText: { color: Colors.light.white, fontSize: 12 },
   center: {
     flex: 1,
     alignItems: "center",

@@ -1,7 +1,8 @@
 import { useNavigation } from "@react-navigation/native";
 import { observer } from "mobx-react-lite";
-import React, { useEffect } from "react";
+import React, { useCallback, useEffect } from "react";
 import {
+  ActivityIndicator,
   FlatList,
   StatusBar,
   StyleSheet,
@@ -42,74 +43,76 @@ const ChecksListScreen = observer(() => {
     checksStore.initialize();
   }, [checksStore]);
 
-  const handleCheckPress = async (review: Review) => {
-    console.log("handleCheckPress invoked for review:", review);
+  const handleCheckPress = useCallback(
+    async (review: Review) => {
+      console.log("handleCheckPress invoked for review:", review);
 
-    const canInteract = checksStore.canUserInteractWithReview(review);
-    console.log("canInteract:", canInteract, "review.status:", review.status);
+      const canInteract = checksStore.canUserInteractWithReview(review);
+      console.log("canInteract:", canInteract, "review.status:", review.status);
 
-    if (!canInteract) {
-      console.log("Review is blocked. Showing alert.");
-      AppAlert.alert({
-        type: "error",
-        title: "Ошибка",
-        message: "Проверка заблокирована. Сначала переведите её в работу.",
-      });
-      return;
-    }
-
-    try {
-      const reviewData = await ChecksService.getReviewById(review.id);
-      console.log("Fetched reviewData:", reviewData);
-
-      if (!reviewData) {
-        console.log("reviewData is null or undefined. Exiting handler.");
+      if (!canInteract) {
+        console.log("Review is blocked. Showing alert.");
+        AppAlert.alert({
+          type: "error",
+          title: "Ошибка",
+          message: "Проверка заблокирована. Сначала переведите её в работу.",
+        });
         return;
       }
 
-      const { hasSections } = await ReviewSectionsService.ensureSectionsCached(
-        review.id
-      );
+      try {
+        const reviewData = await ChecksService.getReviewById(review.id);
+        console.log("Fetched reviewData:", reviewData);
 
-      if (hasSections) {
-        console.log("Navigating to CheckSections", {
-          reviewId: review.id,
-          reviewTitle: review.template?.title,
-        });
-        navigation.navigate("CheckSections", {
-          reviewId: review.id,
-          reviewTitle: review.template?.title,
-        });
-      } else {
-        console.log(
-          "Navigating to CheckStep without sections (synthetic section)",
-          {
+        if (!reviewData) {
+          console.log("reviewData is null or undefined. Exiting handler.");
+          return;
+        }
+
+        const { hasSections } =
+          await ReviewSectionsService.ensureSectionsCached(review.id);
+
+        if (hasSections) {
+          console.log("Navigating to CheckSections", {
+            reviewId: review.id,
+            reviewTitle: review.template?.title,
+          });
+          navigation.navigate("CheckSections", {
+            reviewId: review.id,
+            reviewTitle: review.template?.title,
+          });
+        } else {
+          console.log(
+            "Navigating to CheckStep without sections (synthetic section)",
+            {
+              reviewId: review.id,
+              sectionId: 0,
+              stepIndex: 0,
+            }
+          );
+          navigation.navigate("CheckStep", {
             reviewId: review.id,
             sectionId: 0,
             stepIndex: 0,
-          }
-        );
-        navigation.navigate("CheckStep", {
-          reviewId: review.id,
-          sectionId: 0,
-          stepIndex: 0,
-        });
+          });
+        }
+      } catch (error) {
+        console.error("Error loading review data:", error);
       }
-    } catch (error) {
-      console.error("Error loading review data:", error);
-    }
-  };
+    },
+    [checksStore, navigation]
+  );
 
-  const handleStatusChange = async (
-    reviewId: number,
-    newStatus: ReviewStatus
-  ) => {
-    try {
-      await checksStore.updateReviewStatus(reviewId, newStatus);
-    } catch (error) {
-      console.error("Error changing review status:", error);
-    }
-  };
+  const handleStatusChange = useCallback(
+    async (reviewId: number, newStatus: ReviewStatus) => {
+      try {
+        await checksStore.updateReviewStatus(reviewId, newStatus);
+      } catch (error) {
+        console.error("Error changing review status:", error);
+      }
+    },
+    [checksStore]
+  );
 
   const renderFilterButton = (filter: { key: ReviewStatus; label: string }) => {
     const isSelected = checksStore.selectedFilter === filter.key;
@@ -133,14 +136,28 @@ const ChecksListScreen = observer(() => {
     );
   };
 
-  const renderCheckItem = ({ item }: { item: Review }) => (
-    <CheckItem
-      review={item}
-      canInteract={checksStore.canUserInteractWithReview(item)}
-      onPress={handleCheckPress}
-      onStatusChange={handleStatusChange}
-    />
+  const renderCheckItem = useCallback(
+    ({ item }: { item: Review }) => (
+      <CheckItem
+        review={item}
+        canInteract={checksStore.canUserInteractWithReview(item)}
+        onPress={handleCheckPress}
+        onStatusChange={handleStatusChange}
+      />
+    ),
+    [checksStore, handleCheckPress, handleStatusChange]
   );
+
+  const keyExtractor = useCallback((item: Review) => item.id.toString(), []);
+
+  const renderFooter = useCallback(() => {
+    if (!checksStore.loadingMore) return null;
+    return (
+      <View style={styles.footerContainer}>
+        <ActivityIndicator size="small" color={Colors.light.primary} />
+      </View>
+    );
+  }, [checksStore.loadingMore]);
 
   if (checksStore.loading) {
     return (
@@ -207,8 +224,17 @@ const ChecksListScreen = observer(() => {
           data={checksStore.reviews}
           extraData={checksStore.reviews}
           renderItem={renderCheckItem}
-          keyExtractor={(item) => item.id.toString()}
+          keyExtractor={keyExtractor}
           showsVerticalScrollIndicator={false}
+          onEndReached={() => checksStore.loadMore()}
+          onEndReachedThreshold={0.5}
+          ListFooterComponent={renderFooter}
+          refreshing={checksStore.refreshing}
+          onRefresh={() => checksStore.pullToRefresh()}
+          initialNumToRender={12}
+          maxToRenderPerBatch={12}
+          windowSize={7}
+          removeClippedSubviews
         />
       </View>
     </SafeAreaWrapper>
@@ -263,6 +289,9 @@ const styles = StyleSheet.create({
   },
   retryButton: {
     marginTop: Spacing.md,
+  },
+  footerContainer: {
+    paddingVertical: Spacing.md,
   },
 });
 

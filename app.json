@@ -51,6 +51,13 @@
             "kotlinVersion": "2.0.21"
           }
         }
+      ],
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Приложению нужен доступ к вашей геолокации для точного определения местоположения при съемке.",
+          "isAndroidBackgroundLocationEnabled": false
+        }
       ]
     ],
     "experiments": {

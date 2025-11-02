@@ -1,4 +1,8 @@
-import { useNavigation, useRoute } from "@react-navigation/native";
+import {
+  useFocusEffect,
+  useNavigation,
+  useRoute,
+} from "@react-navigation/native";
 import { observer } from "mobx-react-lite";
 import React, { useEffect } from "react";
 import { ScrollView, StatusBar, StyleSheet, View } from "react-native";
@@ -30,7 +34,27 @@ const CheckStepScreen = observer(() => {
   useEffect(() => {
     checkStepStore.setStepData(reviewId, sectionId, stepIndex);
     checkStepStore.initialize();
-  }, [checkStepStore, reviewId, sectionId, stepIndex]);
+  }, [reviewId, sectionId, stepIndex]);
+
+  useFocusEffect(
+    React.useCallback(() => {
+      console.log("[CheckStepScreen] focus -> loadFormDataLocally", {
+        reviewId,
+        sectionId,
+        stepIndex,
+      });
+      checkStepStore.loadFormDataLocally();
+      return () => {
+        console.log("[CheckStepScreen] blur -> saveFormDataLocally", {
+          reviewId,
+          sectionId,
+          stepIndex,
+          formDataKeys: Object.keys(checkStepStore.formData || {}),
+        });
+        checkStepStore.saveFormDataLocally();
+      };
+    }, [reviewId, sectionId, stepIndex])
+  );
 
   const handleFieldChange = (fieldId: string, value: any) => {
     checkStepStore.setFieldValue(fieldId, value);
@@ -197,22 +221,35 @@ const CheckStepScreen = observer(() => {
           style={styles.formContainer}
           showsVerticalScrollIndicator={false}
         >
-          {checkStepStore.stepData?.fields.map((field: ReviewTemplateField) => (
-            <DynamicField
-              key={field.id}
-              type={field.type as any}
-              title={field.title}
-              parameters={field.parameters}
-              isRequired={field.isRequired}
-              fieldId={field.id.toString()}
-              context={{ reviewId, sectionId, stepIndex }}
-              value={checkStepStore.formData[field.id]}
-              onChange={(value) =>
-                handleFieldChange(field.id.toString(), value)
-              }
-              error={checkStepStore.errors[field.id]}
-            />
-          ))}
+          {checkStepStore.stepData?.fields.map((field: ReviewTemplateField) => {
+            const fid = field.id.toString();
+            const fval = checkStepStore.formData[fid];
+            console.log("[CheckStepScreen.renderField]", {
+              id: fid,
+              type: field.type,
+              hasValue: fval !== undefined && fval !== null,
+              valuePreview:
+                typeof fval === "string"
+                  ? fval
+                  : Array.isArray(fval)
+                  ? `array[len=${fval.length}]`
+                  : typeof fval,
+            });
+            return (
+              <DynamicField
+                key={fid}
+                type={field.type as any}
+                title={field.title}
+                parameters={field.parameters}
+                isRequired={field.isRequired}
+                fieldId={fid}
+                context={{ reviewId, sectionId, stepIndex }}
+                value={fval}
+                onChange={(value) => handleFieldChange(fid, value)}
+                error={checkStepStore.errors[fid]}
+              />
+            );
+          })}
         </ScrollView>
 
         <View style={styles.buttonContainer}>

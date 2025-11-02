@@ -1,3 +1,4 @@
+import LocationService from "@/src/services/location/LocationService";
 import MediaManager from "@/src/services/media/MediaManager";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import React, { useCallback, useState } from "react";
@@ -39,22 +40,27 @@ const PhotoPreview: React.FC = () => {
   const onSave = useCallback(async () => {
     setIsSaving(true);
     try {
+      // Try to obtain precise location in parallel with IO
+      const locationPromise = LocationService.getPreciseLocation();
       const fieldKey = MediaManager.buildFieldKey({
         reviewId,
         sectionId,
         stepIndex,
         fieldId,
       });
+      const loc = (await locationPromise) || undefined;
       if (replaceItemId) {
         await MediaManager.replaceEncryptedImage({
           fieldKey,
           itemId: replaceItemId,
           localFileUri: fileUri,
+          location: loc,
         });
       } else {
         await MediaManager.addEncryptedImage({
           fieldKey,
           localFileUri: fileUri,
+          location: loc,
         });
       }
       navigation.pop(2);
@@ -90,33 +96,42 @@ const PhotoPreview: React.FC = () => {
           <Text style={styles.closeText}>✕</Text>
         </TouchableOpacity>
 
-        <View style={styles.controls}>
-          <TouchableOpacity
-            onPress={onRetake}
-            style={[styles.circleBtn, styles.secondaryBtn]}
-            activeOpacity={0.7}
-            accessibilityLabel="Переснять"
-            disabled={isSaving}
-          >
-            <Text style={styles.iconText}>↺</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={onSave}
-            style={[
-              styles.circleBtn,
-              styles.primaryBtn,
-              isSaving && styles.disabled,
-            ]}
-            activeOpacity={0.7}
-            accessibilityLabel="Сохранить"
-            disabled={isSaving}
-          >
-            {isSaving ? (
-              <ActivityIndicator size="small" color={Colors.light.black} />
-            ) : (
-              <Text style={styles.iconText}>✓</Text>
-            )}
-          </TouchableOpacity>
+        <View style={styles.controlsBar}>
+          <View style={styles.controlsContent}>
+            <View style={styles.controlGroup}>
+              <TouchableOpacity
+                onPress={onRetake}
+                style={[styles.circleBtnLg, styles.secondaryBtn]}
+                activeOpacity={0.7}
+                accessibilityLabel="Переснять"
+                disabled={isSaving}
+              >
+                <Text style={styles.secondaryIconText}>↺</Text>
+              </TouchableOpacity>
+              <Text style={styles.controlLabel}>Переснять</Text>
+            </View>
+
+            <View style={styles.controlGroup}>
+              <TouchableOpacity
+                onPress={onSave}
+                style={[
+                  styles.circleBtnLg,
+                  styles.primaryBtn,
+                  isSaving && styles.disabled,
+                ]}
+                activeOpacity={0.7}
+                accessibilityLabel="Сохранить"
+                disabled={isSaving}
+              >
+                {isSaving ? (
+                  <ActivityIndicator size="small" color={Colors.light.black} />
+                ) : (
+                  <Text style={styles.primaryIconText}>✓</Text>
+                )}
+              </TouchableOpacity>
+              <Text style={styles.controlLabel}>Сохранить</Text>
+            </View>
+          </View>
         </View>
       </View>
     </SafeAreaWrapper>
@@ -130,40 +145,69 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: Spacing.lg,
     left: Spacing.lg,
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: "rgba(0,0,0,0.35)",
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: "rgba(0,0,0,0.5)",
     alignItems: "center",
     justifyContent: "center",
   },
-  closeText: { color: Colors.light.white, fontSize: 14 },
-  controls: {
+  closeText: { color: Colors.light.white, fontSize: 16, fontWeight: "600" },
+  controlsBar: {
     position: "absolute",
-    bottom: Spacing.lg,
     left: 0,
     right: 0,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: Spacing.lg,
-    flexDirection: "row",
+    bottom: 0,
+    backgroundColor: "rgba(0,0,0,0.55)",
+    paddingTop: Spacing.md,
+    paddingBottom: Spacing.lg,
   },
-  circleBtn: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+  controlsContent: {
+    flexDirection: "row",
+    justifyContent: "space-evenly",
+    alignItems: "center",
+    paddingHorizontal: Spacing.lg,
+  },
+  controlGroup: {
     alignItems: "center",
     justifyContent: "center",
+  },
+  controlLabel: {
+    marginTop: Spacing.sm,
+    color: Colors.light.white,
+    fontSize: 12,
+    opacity: 0.9,
+  },
+  circleBtnLg: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: "#000",
+    shadowOpacity: 0.35,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 6,
   },
   primaryBtn: {
     backgroundColor: Colors.light.white,
+  },
+  primaryIconText: {
+    color: Colors.light.black,
+    fontSize: 24,
+    fontWeight: "700",
   },
   secondaryBtn: {
     backgroundColor: "rgba(255,255,255,0.18)",
     borderWidth: 2,
     borderColor: Colors.light.white,
   },
-  iconText: { color: Colors.light.black, fontSize: 22, fontWeight: "600" },
+  secondaryIconText: {
+    color: Colors.light.white,
+    fontSize: 22,
+    fontWeight: "700",
+  },
   disabled: { opacity: 0.6 },
 });
 

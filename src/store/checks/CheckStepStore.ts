@@ -14,6 +14,7 @@ class CheckStepStore extends BaseStore {
   errors: Record<string, string> = {};
   totalSteps: number = 0;
   isOfflineMode: boolean = false;
+  loadedKey: string | null = null;
 
   constructor() {
     super();
@@ -26,6 +27,7 @@ class CheckStepStore extends BaseStore {
       errors: true,
       totalSteps: true,
       isOfflineMode: true,
+      loadedKey: true,
       setStepData: true,
       setFormData: true,
       setFieldValue: true,
@@ -51,7 +53,13 @@ class CheckStepStore extends BaseStore {
   }
 
   setFieldValue(fieldId: string, value: any) {
+    const prev = this.formData[fieldId];
     this.formData[fieldId] = value;
+    console.log("[CheckStepStore.setFieldValue]", {
+      fieldId,
+      prev,
+      next: this.formData[fieldId],
+    });
 
     if (this.errors[fieldId]) {
       this.errors[fieldId] = "";
@@ -72,11 +80,12 @@ class CheckStepStore extends BaseStore {
     const newErrors: Record<string, string> = {};
 
     this.stepData.fields.forEach((field: ReviewTemplateField) => {
+      const key = field.id.toString();
       if (
         field.isRequired &&
-        (!this.formData[field.id] || this.formData[field.id] === "")
+        (!this.formData[key] || this.formData[key] === "")
       ) {
-        newErrors[field.id] = "Это поле обязательно для заполнения";
+        newErrors[key] = "Это поле обязательно для заполнения";
       }
     });
 
@@ -89,6 +98,8 @@ class CheckStepStore extends BaseStore {
       this.writeError(`Данные шага не указаны`);
       return;
     }
+
+    const key = `${this.reviewId}_${this.sectionId}_${this.stepIndex}`;
 
     try {
       this.startLoading();
@@ -107,10 +118,16 @@ class CheckStepStore extends BaseStore {
       runInAction(() => {
         this.stepData = result.stepData;
         this.totalSteps = result.totalSteps;
-        this.formData = {};
         this.errors = {};
         this.loadFormDataLocally();
         this.isOfflineMode = LocalStorageService.isOfflineMode();
+        this.loadedKey = key;
+        console.log("[CheckStepStore.loadStepData] loaded", {
+          key,
+          totalSteps: this.totalSteps,
+          fields: this.stepData?.fields?.map((f: any) => f.id),
+          formDataKeys: Object.keys(this.formData || {}),
+        });
       });
     } catch (err: any) {
       this.writeError(err.message || "Ошибка загрузки данных шага");
@@ -149,7 +166,19 @@ class CheckStepStore extends BaseStore {
 
     if (savedFormData) {
       runInAction(() => {
+        const beforeKeys = Object.keys(this.formData || {});
         this.formData = { ...this.formData, ...savedFormData };
+        console.log("[CheckStepStore.loadFormDataLocally] merged", {
+          savedKeys: Object.keys(savedFormData || {}),
+          beforeKeys,
+          afterKeys: Object.keys(this.formData || {}),
+        });
+      });
+    } else {
+      console.log("[CheckStepStore.loadFormDataLocally] no saved data", {
+        reviewId: this.reviewId,
+        sectionId: this.sectionId,
+        stepIndex: this.stepIndex,
       });
     }
   }
