@@ -32,7 +32,6 @@ export default class LocationService {
       const samples: Location.LocationObject[] = [];
       const deadline = Date.now() + SAMPLE_WINDOW_MS;
 
-      // Initial quick read to warm up
       try {
         const quick = await Location.getCurrentPositionAsync({
           accuracy: DESIRED_ACCURACY,
@@ -54,7 +53,6 @@ export default class LocationService {
 
       if (samples.length === 0) return null;
 
-      // Heuristics: filter insane accuracies and jam detection
       const filtered = samples.filter(
         (s) =>
           typeof s.coords.accuracy === "number" &&
@@ -67,7 +65,6 @@ export default class LocationService {
         accuracyStd > 200 ||
         filtered.every((s) => (s.coords.accuracy || 9999) > 150);
 
-      // Weighted average by 1/accuracy
       const weighted = weightedAverage(filtered);
       if (!weighted)
         return normalize(samples[samples.length - 1], {
@@ -100,7 +97,6 @@ function normalize(
 }
 
 function sourceFrom(s: Location.LocationObject): NormalizedLocation["source"] {
-  // Expo Location does not expose provider; infer by accuracy
   const acc = s.coords.accuracy ?? 9999;
   if (acc <= 30) return "gps";
   if (acc <= 150) return "fused";

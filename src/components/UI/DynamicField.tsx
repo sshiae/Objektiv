@@ -404,26 +404,6 @@ const DynamicField: React.FC<DynamicFieldProps> = ({
     );
   };
 
-  const renderLocationField = () => {
-    return (
-      <View style={styles.fieldContainer}>
-        <Text variant="subtitle" style={styles.fieldTitle}>
-          {title} {isRequired && <Text style={styles.required}>*</Text>}
-        </Text>
-        <TouchableOpacity style={styles.locationButton}>
-          <Text variant="body" style={styles.locationButtonText}>
-            📍 Получить местоположение
-          </Text>
-        </TouchableOpacity>
-        {error && (
-          <Text variant="error" style={styles.errorText}>
-            {error}
-          </Text>
-        )}
-      </View>
-    );
-  };
-
   const renderDateField = () => {
     const formatDate = (date: string | Date) => {
       if (!date) return "";
@@ -508,8 +488,6 @@ const DynamicField: React.FC<DynamicFieldProps> = ({
       return renderTextField();
     case "checkbox":
       return renderCheckboxField();
-    case "location":
-      return renderLocationField();
     case "date":
       return renderDateField();
     default:

@@ -64,8 +64,6 @@ class CheckStepStore extends BaseStore {
     if (this.errors[fieldId]) {
       this.errors[fieldId] = "";
     }
-
-    this.saveFormDataLocally();
   }
 
   clearFieldError(fieldId: string) {

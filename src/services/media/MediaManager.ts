@@ -184,7 +184,6 @@ export default class MediaManager {
     });
     const sizeBytes = await encryptBase64ToFile(base64, targetPath);
 
-    // Store original (full-resolution) encrypted alongside, for full-size viewing on demand
     try {
       const originalBase64 = await FileSystem.readAsStringAsync(
         params.localFileUri,
@@ -308,7 +307,6 @@ export default class MediaManager {
   }
 
   static async getFullResUri(item: EncryptedMediaItem): Promise<string> {
-    // Prefer original if available; fall back to compressed path
     const sourcePath = item.originalPath || item.path;
     const base64 = await decryptFileToBase64(sourcePath);
     const ext = fileExtFromMime(item.mimeType);

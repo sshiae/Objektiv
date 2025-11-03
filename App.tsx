@@ -7,6 +7,7 @@ import SyncManagerProvider from "./src/components/SyncManagerProvider";
 import { AlertHost } from "./src/components/UI";
 import { AuthGuard } from "./src/navigation/AuthGuard";
 import { RootNavigator } from "./src/navigation/Navigation";
+import { initializePushNotifications } from "./src/services/notifications/PushNotifications";
 import { RootStoreProvider } from "./src/store";
 import { rootStore } from "./src/store/RootStore";
 import { initDevTools } from "./src/utils/DevTools";
@@ -28,6 +29,11 @@ export default function App() {
 
   useEffect(() => {
     const prepare = async () => {
+      try {
+        await initializePushNotifications();
+      } catch (e) {
+        console.warn("Failed to initialize push notifications:", e);
+      }
       setAppIsReady(true);
     };
     prepare();

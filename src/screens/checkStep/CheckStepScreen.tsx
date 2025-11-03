@@ -1,8 +1,4 @@
-import {
-  useFocusEffect,
-  useNavigation,
-  useRoute,
-} from "@react-navigation/native";
+import { useNavigation, useRoute } from "@react-navigation/native";
 import { observer } from "mobx-react-lite";
 import React, { useEffect } from "react";
 import { ScrollView, StatusBar, StyleSheet, View } from "react-native";
@@ -34,27 +30,10 @@ const CheckStepScreen = observer(() => {
   useEffect(() => {
     checkStepStore.setStepData(reviewId, sectionId, stepIndex);
     checkStepStore.initialize();
+    return () => {
+      checkStepStore.saveFormDataLocally();
+    };
   }, [reviewId, sectionId, stepIndex]);
-
-  useFocusEffect(
-    React.useCallback(() => {
-      console.log("[CheckStepScreen] focus -> loadFormDataLocally", {
-        reviewId,
-        sectionId,
-        stepIndex,
-      });
-      checkStepStore.loadFormDataLocally();
-      return () => {
-        console.log("[CheckStepScreen] blur -> saveFormDataLocally", {
-          reviewId,
-          sectionId,
-          stepIndex,
-          formDataKeys: Object.keys(checkStepStore.formData || {}),
-        });
-        checkStepStore.saveFormDataLocally();
-      };
-    }, [reviewId, sectionId, stepIndex])
-  );
 
   const handleFieldChange = (fieldId: string, value: any) => {
     checkStepStore.setFieldValue(fieldId, value);

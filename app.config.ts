@@ -21,6 +21,11 @@ export default (): ExpoConfig => ({
   },
   ios: {
     supportsTablet: true,
+    bundleIdentifier: "com.objektiv",
+    googleServicesFile: "./GoogleService-Info.plist",
+    infoPlist: {
+      UIBackgroundModes: ["remote-notification"],
+    },
   },
   android: {
     adaptiveIcon: {
@@ -31,8 +36,9 @@ export default (): ExpoConfig => ({
     },
     edgeToEdgeEnabled: true,
     predictiveBackGestureEnabled: false,
-    package: "com.shiae.objektiv",
+    package: "com.objektiv",
     jsEngine: "hermes",
+    googleServicesFile: "./android/app/google-services.json",
   },
   web: {
     output: "single",
@@ -47,6 +53,9 @@ export default (): ExpoConfig => ({
       {
         android: {
           kotlinVersion: "2.0.21",
+        },
+        ios: {
+          useFrameworks: "static",
         },
       },
     ],
