@@ -1,3 +1,4 @@
+import { AUTH_BASE_URL } from "@/src/constants/Api";
 import { User } from "../../@types/graphql/Schema";
 import { DEBUG_CONFIG } from "../../config/Debug";
 import StorageService from "../local/StorageService";
@@ -24,9 +25,6 @@ export interface RefreshRequest {
 }
 
 class AuthService {
-  private static readonly BASE_URL =
-    "https://objectiv.dilap.ru/api/mobile/v1/auth";
-
   static async login(
     login: string,
     password: string,
@@ -52,7 +50,7 @@ class AuthService {
         await StorageService.saveUser(user);
         return payload;
       }
-      const response = await fetch(`${this.BASE_URL}/login`, {
+      const response = await fetch(`${AUTH_BASE_URL}/login`, {
         method: "POST",
         headers: {
           Accept: "text/plain",
@@ -123,7 +121,7 @@ class AuthService {
         await StorageService.saveUser(user);
         return payload;
       }
-      const response = await fetch(`${this.BASE_URL}/refresh`, {
+      const response = await fetch(`${AUTH_BASE_URL}/refresh`, {
         method: "POST",
         headers: {
           Accept: "text/plain",

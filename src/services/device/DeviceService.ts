@@ -1,33 +1,35 @@
 import { Platform } from "react-native";
+import { DEVICE_BASE_URL } from "../../constants/Api";
 import StorageService from "../local/StorageService";
-
-const API_MOBILE_V1_BASE = "https://objectiv.dilap.ru/api/mobile/v1";
 
 export type MobilePlatform = "android" | "ios";
 
 export interface RegisterPushTokenRequest {
   token: string;
   platform: MobilePlatform;
+  refreshToken?: string | null;
 }
 
 class DeviceService {
   static async registerPushToken(token: string): Promise<void> {
     const accessToken = await StorageService.getAccessToken();
+    const refreshToken = await StorageService.getRefreshToken();
     const platform: MobilePlatform = Platform.OS === "ios" ? "ios" : "android";
 
     try {
-      const response = await fetch(
-        `${API_MOBILE_V1_BASE}/device/register-push-token`,
-        {
-          method: "POST",
-          headers: {
-            Accept: "application/json",
-            "Content-Type": "application/json",
-            ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
-          },
-          body: JSON.stringify({ token, platform } as RegisterPushTokenRequest),
-        }
-      );
+      const response = await fetch(`${DEVICE_BASE_URL}/register-push-token`, {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+        },
+        body: JSON.stringify({
+          token,
+          platform,
+          refreshToken,
+        } as RegisterPushTokenRequest),
+      });
 
       if (!response.ok) {
         const errorText = await response.text().catch(() => "");
