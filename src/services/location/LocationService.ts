@@ -3,7 +3,7 @@ import * as Location from "expo-location";
 export type NormalizedLocation = {
   latitude: number;
   longitude: number;
-  accuracyMeters: number; // 68% CEP
+  accuracyMeters: number;
   altitudeMeters?: number;
   headingDegrees?: number;
   speedMetersPerSecond?: number;

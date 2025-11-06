@@ -51,8 +51,8 @@ const SyncStatus: React.FC<SyncStatusProps> = ({
 
   const getStatusColor = (): string => {
     if (syncStatus.isOfflineMode) return Colors.light.error;
-    if (syncStatus.pendingSyncCount > 0) return "#f59e0b"; // warning color
-    if (syncStatus.isOnline) return "#10b981"; // success color
+    if (syncStatus.pendingSyncCount > 0) return "#f59e0b";
+    if (syncStatus.isOnline) return "#10b981";
     return Colors.light.textSecondary;
   };
 

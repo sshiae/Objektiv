@@ -307,7 +307,7 @@ class LocalStorageService {
             if (now > cachedData.expiresAt) {
               getStorage().delete(key);
             }
-          } catch (error) {
+          } catch (_error) {
             getStorage().delete(key);
           }
         }
@@ -331,7 +331,6 @@ class LocalStorageService {
     }
   }
 
-  // Generic helper to return cached data or fetch and cache it
   static async getOrFetch<T>(
     key: string,
     fetcher: () => Promise<T | null>,

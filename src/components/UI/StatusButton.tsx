@@ -29,14 +29,14 @@ const StatusButton: React.FC<StatusButtonProps> = ({
       case "in_progress":
         return {
           text: "Завершить",
-          backgroundColor: "#10b981", // green
+          backgroundColor: "#10b981",
           textColor: Colors.light.white,
           onPress: () => onStatusChange(reviewId, "uploading"),
         };
       case "uploading":
         return {
           text: "Загружается...",
-          backgroundColor: "#6b7280", // gray
+          backgroundColor: "#6b7280",
           textColor: Colors.light.white,
           onPress: undefined,
         };

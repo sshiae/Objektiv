@@ -40,7 +40,6 @@ const PhotoPreview: React.FC = () => {
   const onSave = useCallback(async () => {
     setIsSaving(true);
     try {
-      // Try to obtain precise location in parallel with IO
       const locationPromise = LocationService.getPreciseLocation();
       const fieldKey = MediaManager.buildFieldKey({
         reviewId,

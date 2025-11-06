@@ -21,16 +21,15 @@ const IOS_APPICON_DIR = path.resolve(
 );
 
 const ICON_SIZES = [1024];
-const SPLASH = { width: 1242, height: 2436, background: "#FFFFFF" }; // iPhone X ratio, Expo will scale
-const ANDROID_FOREGROUND = 432; // px for 108x108 dp at 4x
-const ANDROID_BACKGROUND_SIZE = 1080; // generous square background
+const SPLASH = { width: 1242, height: 2436, background: "#FFFFFF" };
+const ANDROID_FOREGROUND = 432;
+const ANDROID_BACKGROUND_SIZE = 1080;
 
 async function ensureDir(dir) {
   await fs.promises.mkdir(dir, { recursive: true });
 }
 
 async function generateProceduralLogo() {
-  // Recreate a tilted squares motif similar to the provided image
   const size = 1024;
   const canvas = sharp({
     create: {
@@ -69,7 +68,6 @@ async function generateProceduralLogo() {
     .png()
     .toBuffer();
 
-  // Slight rotation to mimic tilt
   return await sharp(composed)
     .rotate(20, { background: { r: 0, g: 0, b: 0, alpha: 0 } })
     .png()
@@ -114,7 +112,6 @@ async function generateSplash(inputPath) {
 }
 
 async function generateAndroidAdaptive(inputPath) {
-  // Foreground: transparent canvas with centered logo
   const fgOut = path.join(OUTPUT_DIR, "android-icon-foreground.png");
   const bgOut = path.join(OUTPUT_DIR, "android-icon-background.png");
   const monoOut = path.join(OUTPUT_DIR, "android-icon-monochrome.png");
@@ -138,7 +135,6 @@ async function generateAndroidAdaptive(inputPath) {
     .png({ compressionLevel: 9, adaptiveFiltering: true })
     .toFile(fgOut);
 
-  // Background: solid color picked to match current config (#E6F4FE)
   await sharp({
     create: {
       width: ANDROID_BACKGROUND_SIZE,
@@ -150,7 +146,6 @@ async function generateAndroidAdaptive(inputPath) {
     .png()
     .toFile(bgOut);
 
-  // Monochrome (grayscale version for Android 13+)
   await sharp(fgOut).grayscale().toFile(monoOut);
 }
 

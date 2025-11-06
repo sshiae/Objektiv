@@ -47,15 +47,23 @@ const ChecksListScreen = observer(() => {
     async (review: Review) => {
       console.log("handleCheckPress invoked for review:", review);
 
-      const canInteract = checksStore.canUserInteractWithReview(review);
-      console.log("canInteract:", canInteract, "review.status:", review.status);
+      if (review.status === "requested") {
+        console.log("Review is uploaded. Showing alert.");
+        AppAlert.alert({
+          type: "info",
+          title: "Информация",
+          message: "Для взаимодействия с проверкой, переведите её в работу.",
+        });
+        return;
+      }
 
-      if (!canInteract) {
+      if (review.status !== "in_progress") {
         console.log("Review is blocked. Showing alert.");
         AppAlert.alert({
           type: "error",
           title: "Ошибка",
-          message: "Проверка заблокирована. Сначала переведите её в работу.",
+          message:
+            "Проверка заблокирована. Нет возможности взаимодействовать с ней.",
         });
         return;
       }
@@ -100,7 +108,7 @@ const ChecksListScreen = observer(() => {
         console.error("Error loading review data:", error);
       }
     },
-    [checksStore, navigation]
+    [navigation]
   );
 
   const handleStatusChange = useCallback(

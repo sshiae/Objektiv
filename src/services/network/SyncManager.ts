@@ -1,6 +1,7 @@
 import { AppState, AppStateStatus } from "react-native";
 import ChecksService from "../checks/ChecksService";
 import LocalStorageService from "../local/LocalStorageService";
+import StorageService from "../local/StorageService";
 import NetworkService, { NetworkState } from "./NetworkService";
 
 export interface SyncManagerConfig {
@@ -122,6 +123,18 @@ class SyncManager {
       }
 
       LocalStorageService.setOfflineMode(false);
+
+      const accessToken = await StorageService.getAccessToken();
+      if (!accessToken) {
+        console.log("No access token, skipping sync");
+        return;
+      }
+
+      const refreshToken = await StorageService.getRefreshToken();
+      if (!refreshToken) {
+        console.log("No refresh token, skipping sync");
+        return;
+      }
 
       await ChecksService.syncData();
 

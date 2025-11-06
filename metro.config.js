@@ -11,7 +11,6 @@ module.exports = (async () => {
       "./shims/rn-inspector/getInspectorDataForViewAtPoint",
   };
 
-  // Hard override for Radon IDE wrapper import
   const origResolveRequest = config.resolver.resolveRequest;
   config.resolver.resolveRequest = (context, moduleName, platform) => {
     if (
@@ -22,7 +21,7 @@ module.exports = (async () => {
         type: "sourceFile",
         filePath: path.join(
           __dirname,
-          "shims/rn-inspector/getInspectorDataForViewAtPoint.js",
+          "shims/rn-inspector/getInspectorDataForViewAtPoint.js"
         ),
       };
     }

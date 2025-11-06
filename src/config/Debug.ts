@@ -1,6 +1,6 @@
 export const DEBUG_CONFIG = {
-  USE_MOCK_AUTH: true,
-  USE_MOCK_CHECKS: true,
+  USE_MOCK_AUTH: false,
+  USE_MOCK_CHECKS: false,
   ENABLE_LOGGING: __DEV__,
   ENABLE_DEBUG_PANEL: __DEV__,
 };

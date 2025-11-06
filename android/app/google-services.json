@@ -1,13 +1,13 @@
 {
   "project_info": {
-    "project_number": "YOUR_SENDER_ID",
-    "project_id": "YOUR_PROJECT_ID",
-    "storage_bucket": "YOUR_PROJECT_ID.appspot.com"
+    "project_number": "353486036605",
+    "project_id": "objektiv-bbf38",
+    "storage_bucket": "objektiv-bbf38.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:YOUR_SENDER_ID:android:YOUR_APP_ID",
+        "mobilesdk_app_id": "1:353486036605:android:c9cbbe4e1d5b16e9c25b14",
         "android_client_info": {
           "package_name": "com.objektiv"
         }
@@ -15,7 +15,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "YOUR_ANDROID_API_KEY"
+          "current_key": "AIzaSyAS8KU8Mse4xN9NWxcUJnUu5R8nGkdj2c8"
         }
       ],
       "services": {
@@ -27,4 +27,3 @@
   ],
   "configuration_version": "1"
 }
-

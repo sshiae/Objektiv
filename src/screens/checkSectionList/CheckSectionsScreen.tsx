@@ -151,7 +151,7 @@ const styles = StyleSheet.create({
   },
   listContainer: {
     paddingHorizontal: Spacing.xl,
-    paddingBottom: 100, // Space for bottom navigation
+    paddingBottom: 100,
   },
   sectionCard: {
     marginBottom: Spacing.md,

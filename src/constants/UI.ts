@@ -1,6 +1,5 @@
 import Colors from "./Colors";
 
-// Базовые размеры и отступы
 export const Spacing = {
   xs: 4,
   sm: 8,
@@ -11,7 +10,6 @@ export const Spacing = {
   xxxl: 32,
 } as const;
 
-// Радиусы скругления
 export const BorderRadius = {
   sm: 6,
   md: 8,
@@ -20,7 +18,6 @@ export const BorderRadius = {
   full: 9999,
 } as const;
 
-// Тени
 export const Shadows = {
   sm: {
     shadowColor: Colors.light.primaryShadow,
@@ -45,9 +42,7 @@ export const Shadows = {
   },
 } as const;
 
-// Стандартизированные стили для UI элементов
 export const UIStyles = {
-  // Тексты
   text: {
     h1: {
       fontSize: 28,
@@ -115,7 +110,6 @@ export const UIStyles = {
     },
   },
 
-  // Кнопки
   button: {
     primary: {
       height: 48,
@@ -165,7 +159,6 @@ export const UIStyles = {
     },
   },
 
-  // Поля ввода
   input: {
     container: {
       borderRadius: BorderRadius.lg,
@@ -195,7 +188,6 @@ export const UIStyles = {
     },
   },
 
-  // Карточки
   card: {
     container: {
       backgroundColor: Colors.light.white,
@@ -214,7 +206,6 @@ export const UIStyles = {
     },
   },
 
-  // Контейнеры ошибок
   errorContainer: {
     backgroundColor: "#f8d7da",
     borderRadius: BorderRadius.md,
@@ -224,7 +215,6 @@ export const UIStyles = {
     borderColor: "#f5c6cb",
   },
 
-  // Информационные блоки
   infoContainer: {
     backgroundColor: "#d1ecf1",
     borderRadius: BorderRadius.md,
@@ -234,7 +224,6 @@ export const UIStyles = {
     borderColor: "#bee5eb",
   },
 
-  // Предупреждающие блоки
   warningContainer: {
     backgroundColor: "#fff3cd",
     borderRadius: BorderRadius.md,
@@ -244,7 +233,6 @@ export const UIStyles = {
     borderColor: "#ffeaa7",
   },
 
-  // Успешные блоки
   successContainer: {
     backgroundColor: "#d4edda",
     borderRadius: BorderRadius.md,
@@ -254,7 +242,6 @@ export const UIStyles = {
     borderColor: "#c3e6cb",
   },
 
-  // Лейауты
   layout: {
     container: {
       flex: 1,

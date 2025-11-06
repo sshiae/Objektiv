@@ -55,7 +55,11 @@ const CheckCompletionScreen: React.FC = observer(() => {
         <View style={styles.content}>
           <View style={styles.successIconContainer}>
             <View style={styles.successIcon}>
-              <Ionicons name="checkmark" size={60} color={Colors.light.white} />
+              <Ionicons
+                name="checkmark-sharp"
+                size={72}
+                color={Colors.light.white}
+              />
             </View>
           </View>
 

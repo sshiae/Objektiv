@@ -90,7 +90,6 @@ const templateFlat: ReviewTemplate = {
   ],
 };
 
-// Build a flat steps array including parents and their children with parentReviewTemplateStepId set.
 const parent1 = stepParent(
   2001,
   "Секция: Входная группа",
@@ -176,7 +175,6 @@ function stepParent(
     createdAt: nowIso(),
     updatedAt: nowIso(),
     fields: [],
-    // no parentReviewTemplateStepId for section parent
     ...(children && children.length ? {} : {}),
   } as any;
 }

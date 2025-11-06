@@ -4,7 +4,6 @@ const GRAPHQL_URL =
   process.env.GRAPHQL_URL || "graphql/SchemaPlaceholder.graphql";
 const OUTPUT_FILE = "graphql/__generated__/graphql.tsx";
 
-// Build headers from env
 const authHeaderName = process.env.CODEGEN_AUTH_HEADER || "Authorization";
 const baseAuthHeader = process.env.CODEGEN_TOKEN
   ? { [authHeaderName]: `Bearer ${process.env.CODEGEN_TOKEN}` }
@@ -15,7 +14,7 @@ if (process.env.CODEGEN_HEADERS_JSON) {
   try {
     extraHeaders = JSON.parse(process.env.CODEGEN_HEADERS_JSON);
   } catch (e) {
-    console.warn("Invalid CODEGEN_HEADERS_JSON. Must be valid JSON string.");
+    console.warn("Invalid CODEGEN_HEADERS_JSON. Must be valid JSON string.", e);
   }
 }
 

@@ -30,7 +30,6 @@ const SyncManagerProvider: React.FC<SyncManagerProviderProps> = ({
 
     initializeSyncManager();
 
-    // Cleanup при размонтировании
     return () => {
       SyncManager.getInstance().destroy();
     };

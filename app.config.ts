@@ -49,6 +49,16 @@ export default (): ExpoConfig => ({
     "expo-secure-store",
     "expo-web-browser",
     [
+      "expo-notifications",
+      {
+        mode: "production",
+        android: {
+          icon: "./assets/images/android-icon-foreground.png",
+          color: "#1976D2",
+        },
+      },
+    ],
+    [
       "expo-build-properties",
       {
         android: {

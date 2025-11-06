@@ -85,7 +85,6 @@ class ChecksStore extends BaseStore {
     if (this.loading || this.loadingMore || !this.hasMore) return;
     this.loadingMore = true;
     try {
-      // In-memory pagination from cached list
       const nextEnd = Math.min(
         this.currentEndIndex + this.pageSize,
         this.allReviews.length
@@ -106,7 +105,6 @@ class ChecksStore extends BaseStore {
   async pullToRefresh() {
     try {
       this.refreshing = true;
-      // Keep offline-first: sync remote changes into local cache without clearing
       await ChecksService.syncData();
       await this.loadReviews();
     } catch (err: any) {
@@ -185,7 +183,6 @@ class ChecksStore extends BaseStore {
       const updatedReview = await ChecksService.getReviewById(reviewId);
       if (updatedReview) {
         runInAction(() => {
-          // Update in the full list
           const allIdx = this.allReviews.findIndex((r) => r.id === reviewId);
           if (allIdx !== -1) {
             const nextAll = this.allReviews.slice();
@@ -195,7 +192,6 @@ class ChecksStore extends BaseStore {
             this.allReviews = [updatedReview, ...this.allReviews];
           }
 
-          // Update in visible list if present
           const visIdx = this.reviews.findIndex((r) => r.id === reviewId);
           if (visIdx !== -1) {
             const nextVis = this.reviews.slice();
@@ -203,7 +199,6 @@ class ChecksStore extends BaseStore {
             this.reviews = nextVis;
           }
 
-          // Recompute hasMore in case counts changed
           this.hasMore = this.allReviews.length > this.currentEndIndex;
         });
       }
@@ -213,7 +208,7 @@ class ChecksStore extends BaseStore {
   }
 
   canUserInteractWithReview(review: Review): boolean {
-    return review.status === "in_progress" || review.status === "uploading";
+    return review.status === "in_progress";
   }
 }
 

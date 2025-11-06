@@ -52,6 +52,22 @@ const DynamicField: React.FC<DynamicFieldProps> = ({
   const [showCalendar, setShowCalendar] = useState(false);
   const [media, setMedia] = useState<EncryptedMediaItem[]>([]);
 
+  useEffect(() => {
+    console.log("[DynamicField] mount", {
+      type,
+      title,
+      isRequired,
+      fieldId,
+      context,
+      parameters,
+      initialValue: value,
+    });
+  }, [type, title, isRequired, fieldId, context, parameters, value]);
+
+  useEffect(() => {
+    console.log("[DynamicField] value changed", { fieldId, type, value });
+  }, [value, fieldId, type]);
+
   const loadMedia = useCallback(async () => {
     if (!context || !fieldId) return;
     const fieldKey = MediaManager.buildFieldKey({
@@ -60,12 +76,21 @@ const DynamicField: React.FC<DynamicFieldProps> = ({
       stepIndex: context.stepIndex,
       fieldId,
     });
+    console.log("[DynamicField] loadMedia:start", {
+      fieldKey,
+      fieldId,
+      context,
+    });
     const list = await MediaManager.listItems(fieldKey);
     setMedia(list);
+    console.log("[DynamicField] loadMedia:done", {
+      fieldKey,
+      items: list.length,
+    });
     if (list.length > 0) {
       onChange(list.map((i: EncryptedMediaItem) => i.id));
     }
-  }, [context?.reviewId, context?.sectionId, context?.stepIndex, fieldId]);
+  }, [context, fieldId, onChange]);
 
   useEffect(() => {
     loadMedia();
@@ -105,6 +130,11 @@ const DynamicField: React.FC<DynamicFieldProps> = ({
           if (!context || !fieldId) return;
           try {
             setOpening(true);
+            console.log("[DynamicField] thumbnail:open", {
+              itemId: item.id,
+              fieldId,
+              context,
+            });
             const fullUri = await MediaManager.getFullResUri(item);
             navigation.navigate("PhotoPreview", {
               reviewId: context.reviewId,
@@ -114,7 +144,7 @@ const DynamicField: React.FC<DynamicFieldProps> = ({
               fileUri: fullUri,
               replaceItemId: item.id,
             });
-          } catch (e) {
+          } catch (_e) {
             // Fallback to current preview uri if full-res fails
             navigation.navigate("PhotoPreview", {
               reviewId: context.reviewId,
@@ -152,8 +182,9 @@ const DynamicField: React.FC<DynamicFieldProps> = ({
 
   const renderFileField = () => {
     const fileType =
-      (parameters as any).fileType || (parameters as any).file_type;
-
+      JSON.parse(parameters as any).fileType ||
+      JSON.parse(parameters as any).file_type;
+    console.log("[DynamicField] file:render", { fileType, parameters });
     return (
       <View style={styles.fieldContainer}>
         <Text variant="subtitle" style={styles.fieldTitle}>
@@ -194,6 +225,11 @@ const DynamicField: React.FC<DynamicFieldProps> = ({
                     item={m}
                     onDelete={async () => {
                       if (!context || !fieldId) return;
+                      console.log("[DynamicField] media:remove", {
+                        itemId: m.id,
+                        fieldId,
+                        context,
+                      });
                       const fieldKey = MediaManager.buildFieldKey({
                         reviewId: context.reviewId,
                         sectionId: context.sectionId,
@@ -263,6 +299,13 @@ const DynamicField: React.FC<DynamicFieldProps> = ({
         }
       }
 
+      console.log("[DynamicField] select:change", {
+        fieldId,
+        clicked: optionUuid,
+        maxSelect,
+        prev: selectedOptions,
+        next: newSelection,
+      });
       setSelectedOptions(newSelection);
       onChange(newSelection);
     };
@@ -311,10 +354,17 @@ const DynamicField: React.FC<DynamicFieldProps> = ({
     const { regexp } = parameters;
 
     const handleTextChange = (text: string) => {
+      const valid = regexp ? validateByRegex(text, regexp) : true;
+      console.log("[DynamicField] string:change", {
+        fieldId,
+        text,
+        regexp,
+        valid,
+      });
       onChange(text);
 
       if (regexp && text.length > 0) {
-        if (validateByRegex(text, regexp)) {
+        if (valid) {
           setStringValidationError("");
         } else {
           setStringValidationError(getValidationErrorMessage("text"));
@@ -348,10 +398,17 @@ const DynamicField: React.FC<DynamicFieldProps> = ({
     const { regexp } = parameters;
 
     const handleTextChange = (text: string) => {
+      const valid = regexp ? validateByRegex(text, regexp) : true;
+      console.log("[DynamicField] text:change", {
+        fieldId,
+        text,
+        regexp,
+        valid,
+      });
       onChange(text);
 
       if (regexp && text.length > 0) {
-        if (validateByRegex(text, regexp)) {
+        if (valid) {
           setTextValidationError("");
         } else {
           setTextValidationError(getValidationErrorMessage("text"));
@@ -386,7 +443,14 @@ const DynamicField: React.FC<DynamicFieldProps> = ({
       <View style={styles.fieldContainer}>
         <TouchableOpacity
           style={styles.checkboxContainer}
-          onPress={() => onChange(!value)}
+          onPress={() => {
+            console.log("[DynamicField] checkbox:toggle", {
+              fieldId,
+              prev: !!value,
+              next: !value,
+            });
+            onChange(!value);
+          }}
         >
           <View style={[styles.checkbox, value && styles.checkboxChecked]}>
             {value && <Text style={styles.checkboxText}>✓</Text>}
@@ -417,6 +481,7 @@ const DynamicField: React.FC<DynamicFieldProps> = ({
 
     const handleCalendarSelect = (date: Date) => {
       const isoDate = date.toISOString().split("T")[0];
+      console.log("[DynamicField] date:select", { fieldId, isoDate });
       onChange(isoDate);
       setShowCalendar(false);
     };
@@ -429,7 +494,10 @@ const DynamicField: React.FC<DynamicFieldProps> = ({
 
         <TouchableOpacity
           style={styles.datePickerButton}
-          onPress={() => setShowCalendar(true)}
+          onPress={() => {
+            console.log("[DynamicField] date:open", { fieldId });
+            setShowCalendar(true);
+          }}
         >
           <Text variant="body" style={styles.datePickerButtonText}>
             📅 {value ? formatDate(value) : "Нажмите для выбора даты"}
@@ -440,7 +508,10 @@ const DynamicField: React.FC<DynamicFieldProps> = ({
           visible={showCalendar}
           transparent={true}
           animationType="slide"
-          onRequestClose={() => setShowCalendar(false)}
+          onRequestClose={() => {
+            console.log("[DynamicField] date:close", { fieldId });
+            setShowCalendar(false);
+          }}
         >
           <View style={styles.modalOverlay}>
             <View style={styles.modalContent}>
@@ -450,7 +521,10 @@ const DynamicField: React.FC<DynamicFieldProps> = ({
                 </Text>
                 <TouchableOpacity
                   style={styles.closeButton}
-                  onPress={() => setShowCalendar(false)}
+                  onPress={() => {
+                    console.log("[DynamicField] date:close", { fieldId });
+                    setShowCalendar(false);
+                  }}
                 >
                   <Text style={styles.closeButtonText}>✕</Text>
                 </TouchableOpacity>
