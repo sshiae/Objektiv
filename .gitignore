@@ -267,3 +267,10 @@ fastlane/test_output
 
 expo-env.d.ts
 # @end expo-cli
+
+# Large vendor/JDK artifacts (prevent accidental commits)
+.jdk/
+android/jdk21/
+android/jdk*/
+android/jdk21.msi
+openjdk-*.zip

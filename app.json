@@ -55,8 +55,7 @@
       [
         "expo-location",
         {
-          "locationAlwaysAndWhenInUsePermission": "Приложению нужен доступ к вашей геолокации для точного определения местоположения при съемке.",
-          "isAndroidBackgroundLocationEnabled": false
+          "locationAlwaysAndWhenInUsePermission": "Приложению нужен доступ к вашей геолокации для точного определения местоположения при съемке."
         }
       ]
     ],
