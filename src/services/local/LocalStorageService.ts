@@ -253,6 +253,23 @@ class LocalStorageService {
     return this.getItem<any[]>(STORAGE_KEYS.PENDING_SYNC) || [];
   }
 
+  static removePendingSyncByFilter(
+    predicate: (sync: { id: string; action: string; data: any }) => boolean
+  ): void {
+    try {
+      const pendingSyncs = this.getItem<any[]>(STORAGE_KEYS.PENDING_SYNC) || [];
+      const filteredSyncs = pendingSyncs.filter(
+        (sync) => !predicate(sync as any)
+      );
+      this.setItem(STORAGE_KEYS.PENDING_SYNC, filteredSyncs);
+    } catch (error) {
+      console.error(
+        "LocalStorageService.removePendingSyncByFilter error:",
+        error
+      );
+    }
+  }
+
   static clearPendingSyncs(): void {
     this.removeItem(STORAGE_KEYS.PENDING_SYNC);
   }
@@ -350,6 +367,46 @@ class LocalStorageService {
     } catch (error) {
       console.error("LocalStorageService.getOrFetch error:", error);
       return null;
+    }
+  }
+
+  static getFormDataByReview(
+    reviewId: number
+  ): { sectionId: number; stepIndex: number; formData: Record<string, any> }[] {
+    try {
+      const storage = getStorage();
+      const prefix = `form_${reviewId}_`;
+      const keys = storage.getAllKeys().filter((key) => key.startsWith(prefix));
+
+      const result: {
+        sectionId: number;
+        stepIndex: number;
+        formData: Record<string, any>;
+      }[] = [];
+
+      keys.forEach((key) => {
+        const parts = key.split("_");
+        if (parts.length !== 4) return;
+        const sectionId = Number(parts[2]);
+        const stepIndex = Number(parts[3]);
+        if (Number.isNaN(sectionId) || Number.isNaN(stepIndex)) {
+          return;
+        }
+
+        const formData = this.getItem<Record<string, any>>(key) ?? undefined;
+        if (!formData) return;
+
+        result.push({
+          sectionId,
+          stepIndex,
+          formData,
+        });
+      });
+
+      return result;
+    } catch (error) {
+      console.error("LocalStorageService.getFormDataByReview error:", error);
+      return [];
     }
   }
 }

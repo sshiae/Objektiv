@@ -1,23 +1,5 @@
 {
-  "explorer.compactFolders": false,
-  "explorer.sortOrder": "type",
-  "explorer.autoReveal": true,
-  "explorer.fileNesting.enabled": true,
-  "explorer.fileNesting.expand": false,
-  "explorer.fileNesting.patterns": {
-    "index.ts": "index.ios.ts, index.android.ts",
-    "index.tsx": "index.spec.tsx, index.stories.tsx",
-    "*.ts": "${capture}.test.ts, ${capture}.spec.ts, ${capture}.d.ts",
-    "*.tsx": "${capture}.test.tsx, ${capture}.spec.tsx, ${capture}.stories.tsx, ${capture}.styles.ts, ${capture}.types.ts",
-    "package.json": "package-lock.json, yarn.lock, pnpm-lock.yaml",
-    "README.md": "LICENSE, CHANGELOG.md"
-  },
-  "editor.minimap.enabled": false,
-  "editor.codeActionsOnSave": {
-    "source.fixAll": "explicit",
-    "source.organizeImports": "explicit",
-    "source.sortMembers": "explicit"
-  },
-  "java.configuration.updateBuildConfiguration": "interactive",
-  "java.compile.nullAnalysis.mode": "automatic"
+  "react-native.packager.port": 8081,
+  "typescript.preferences.importModuleSpecifier": "relative",
+  "debug.allowBreakpointsEverywhere": true
 }

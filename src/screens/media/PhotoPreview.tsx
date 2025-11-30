@@ -4,12 +4,13 @@ import { useNavigation, useRoute } from "@react-navigation/native";
 import React, { useCallback, useState } from "react";
 import {
   ActivityIndicator,
+  BackHandler,
   Image,
   StyleSheet,
   TouchableOpacity,
   View,
 } from "react-native";
-import { SafeAreaWrapper, Text } from "../../components/UI";
+import { AppAlert, SafeAreaWrapper, Text } from "../../components/UI";
 import Colors from "../../constants/Colors";
 import { Spacing } from "../../constants/UI";
 
@@ -29,13 +30,17 @@ const PhotoPreview: React.FC = () => {
     route.params as RouteParams;
   const [isSaving, setIsSaving] = useState(false);
 
-  const onRetake = useCallback(() => {
-    navigation.replace("Camera", { reviewId, sectionId, stepIndex, fieldId });
-  }, [fieldId, navigation, reviewId, sectionId, stepIndex]);
-
   const onCancel = useCallback(() => {
+    if (isSaving) {
+      AppAlert.alert({
+        type: "warning",
+        title: "Сохранение...",
+        message: "Идет сохранение фотографии. Подождите, пожалуйста.",
+      });
+      return;
+    }
     navigation.goBack();
-  }, [navigation]);
+  }, [isSaving, navigation]);
 
   const onSave = useCallback(async () => {
     setIsSaving(true);
@@ -78,8 +83,24 @@ const PhotoPreview: React.FC = () => {
     stepIndex,
   ]);
 
+  React.useEffect(() => {
+    const onBack = () => {
+      if (isSaving) {
+        AppAlert.alert({
+          type: "warning",
+          title: "Сохранение...",
+          message: "Идет сохранение фотографии. Подождите, пожалуйста.",
+        });
+        return true;
+      }
+      return false;
+    };
+    const sub = BackHandler.addEventListener("hardwareBackPress", onBack);
+    return () => sub.remove();
+  }, [isSaving]);
+
   return (
-    <SafeAreaWrapper>
+    <SafeAreaWrapper backgroundColor={Colors.light.inputBgAlt}>
       <View style={styles.container}>
         <Image
           source={{ uri: fileUri }}
@@ -96,41 +117,33 @@ const PhotoPreview: React.FC = () => {
         </TouchableOpacity>
 
         <View style={styles.controlsBar}>
-          <View style={styles.controlsContent}>
-            <View style={styles.controlGroup}>
-              <TouchableOpacity
-                onPress={onRetake}
-                style={[styles.circleBtnLg, styles.secondaryBtn]}
-                activeOpacity={0.7}
-                accessibilityLabel="Переснять"
-                disabled={isSaving}
-              >
-                <Text style={styles.secondaryIconText}>↺</Text>
-              </TouchableOpacity>
-              <Text style={styles.controlLabel}>Переснять</Text>
+          {!replaceItemId && (
+            <View style={styles.controlsContent}>
+              <View style={styles.controlGroup}>
+                <TouchableOpacity
+                  onPress={onSave}
+                  style={[
+                    styles.circleBtnLg,
+                    styles.primaryBtn,
+                    isSaving && styles.disabled,
+                  ]}
+                  activeOpacity={0.7}
+                  accessibilityLabel="Сохранить"
+                  disabled={isSaving}
+                >
+                  {isSaving ? (
+                    <ActivityIndicator
+                      size="small"
+                      color={Colors.light.black}
+                    />
+                  ) : (
+                    <Text style={styles.primaryIconText}>✓</Text>
+                  )}
+                </TouchableOpacity>
+                <Text style={styles.controlLabel}>Сохранить</Text>
+              </View>
             </View>
-
-            <View style={styles.controlGroup}>
-              <TouchableOpacity
-                onPress={onSave}
-                style={[
-                  styles.circleBtnLg,
-                  styles.primaryBtn,
-                  isSaving && styles.disabled,
-                ]}
-                activeOpacity={0.7}
-                accessibilityLabel="Сохранить"
-                disabled={isSaving}
-              >
-                {isSaving ? (
-                  <ActivityIndicator size="small" color={Colors.light.black} />
-                ) : (
-                  <Text style={styles.primaryIconText}>✓</Text>
-                )}
-              </TouchableOpacity>
-              <Text style={styles.controlLabel}>Сохранить</Text>
-            </View>
-          </View>
+          )}
         </View>
       </View>
     </SafeAreaWrapper>
@@ -163,7 +176,7 @@ const styles = StyleSheet.create({
   },
   controlsContent: {
     flexDirection: "row",
-    justifyContent: "space-evenly",
+    justifyContent: "center",
     alignItems: "center",
     paddingHorizontal: Spacing.lg,
   },

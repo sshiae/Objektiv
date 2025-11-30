@@ -21,12 +21,14 @@ class CheckCompletionStore extends BaseStore {
 
   setReviewId(reviewId: number) {
     this.reviewId = reviewId;
+    this.isCompleted = false;
+    this.clearError();
   }
 
-  async completeReview() {
+  async completeReview(): Promise<boolean> {
     if (!isDefined(this.reviewId)) {
       this.writeError("ID проверки не указан");
-      return;
+      return false;
     }
 
     try {
@@ -37,8 +39,10 @@ class CheckCompletionStore extends BaseStore {
       runInAction(() => {
         this.isCompleted = true;
       });
+      return true;
     } catch (err: any) {
       this.writeError(err.message || "Ошибка завершения проверки");
+      return false;
     } finally {
       this.endLoading();
     }
@@ -49,9 +53,10 @@ class CheckCompletionStore extends BaseStore {
   }
 
   initialize() {
-    if (isDefined(this.reviewId) && !this.isCompleted) {
-      this.completeReview();
-    }
+    this.clearError();
+    runInAction(() => {
+      this.isCompleted = false;
+    });
   }
 }
 

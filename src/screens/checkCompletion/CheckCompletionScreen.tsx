@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { observer } from "mobx-react-lite";
 import React, { useEffect } from "react";
-import { StatusBar, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Button, SafeAreaWrapper, Text } from "../../components/UI";
 import Colors from "../../constants/Colors";
 import { BorderRadius, Shadows, Spacing } from "../../constants/UI";
@@ -22,13 +22,24 @@ const CheckCompletionScreen: React.FC = observer(() => {
     checkCompletionStore.initialize();
   }, [reviewId, checkCompletionStore]);
 
+  const handleComplete = React.useCallback(async () => {
+    const success = await checkCompletionStore.completeReview();
+    if (success) {
+      await rootStore.checksStore.refreshReview(reviewId);
+      rootStore.checksStore.updateSyncStatus();
+    }
+  }, [checkCompletionStore, reviewId]);
+
   const handleReturnToChecks = () => {
-    navigation.replace("ChecksList");
+    navigation.reset({
+      index: 0,
+      routes: [{ name: "ChecksList" }],
+    });
   };
 
   if (checkCompletionStore.networkError) {
     return (
-      <SafeAreaWrapper>
+      <SafeAreaWrapper backgroundColor={Colors.light.inputBgAlt}>
         <View style={styles.errorContainer}>
           <Text variant="small" style={styles.errorText}>
             {checkCompletionStore.networkError}
@@ -44,14 +55,25 @@ const CheckCompletionScreen: React.FC = observer(() => {
     );
   }
 
-  return (
-    <SafeAreaWrapper>
-      <View style={styles.container}>
-        <StatusBar
-          barStyle="dark-content"
-          backgroundColor={Colors.light.white}
-        />
+  const isCompleted = checkCompletionStore.isCompleted;
+  const titleText = isCompleted
+    ? "Шаги успешно завершены"
+    : "Готовы завершить проверку?";
+  const descriptionText = isCompleted
+    ? "Менеджер обработает данные, полученные из шагов. Можете вернуться к списку других проверок."
+    : "Нажмите «Завершить», чтобы отправить данные и перевести проверку в статус загрузки.";
+  const primaryButtonTitle = isCompleted
+    ? "Вернуться к проверкам"
+    : checkCompletionStore.loading
+    ? "Завершаем..."
+    : "Завершить";
+  const primaryButtonAction = isCompleted
+    ? handleReturnToChecks
+    : handleComplete;
 
+  return (
+    <SafeAreaWrapper backgroundColor={Colors.light.inputBgAlt}>
+      <View style={styles.container}>
         <View style={styles.content}>
           <View style={styles.successIconContainer}>
             <View style={styles.successIcon}>
@@ -64,19 +86,18 @@ const CheckCompletionScreen: React.FC = observer(() => {
           </View>
 
           <Text variant="h2" style={styles.successTitle}>
-            Шаги успешно завершены
+            {titleText}
           </Text>
 
           <Text variant="body" style={styles.successDescription}>
-            Менеджер обработает данные, полученные из шагов. Можете вернуться к
-            списку других проверок.
+            {descriptionText}
           </Text>
 
           <Button
-            title="Вернуться к проверкам"
-            onPress={handleReturnToChecks}
+            title={primaryButtonTitle}
+            onPress={primaryButtonAction}
             style={styles.returnButton}
-            loading={checkCompletionStore.loading}
+            disabled={!isCompleted && checkCompletionStore.loading}
           />
         </View>
       </View>
@@ -87,7 +108,7 @@ const CheckCompletionScreen: React.FC = observer(() => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.light.background,
+    backgroundColor: Colors.light.inputBgAlt,
   },
   header: {
     paddingHorizontal: Spacing.xl,

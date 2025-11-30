@@ -1,7 +1,7 @@
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { observer } from "mobx-react-lite";
 import React, { useEffect } from "react";
-import { FlatList, StatusBar, StyleSheet, View } from "react-native";
+import { FlatList, StyleSheet, View } from "react-native";
 import { ReviewSection } from "../../@types/graphql/Types";
 import { BackButton, Button, SafeAreaWrapper, Text } from "../../components/UI";
 import Colors from "../../constants/Colors";
@@ -41,12 +41,8 @@ const CheckSectionsScreen = observer(() => {
 
   if (checkSectionsStore.loading) {
     return (
-      <SafeAreaWrapper>
+      <SafeAreaWrapper backgroundColor={Colors.light.inputBgAlt}>
         <View style={styles.container}>
-          <StatusBar
-            barStyle="dark-content"
-            backgroundColor={Colors.light.white}
-          />
           <View style={styles.header}>
             <BackButton
               onPress={handleBackPress}
@@ -67,12 +63,8 @@ const CheckSectionsScreen = observer(() => {
 
   if (checkSectionsStore.networkError) {
     return (
-      <SafeAreaWrapper>
+      <SafeAreaWrapper backgroundColor={Colors.light.inputBgAlt}>
         <View style={styles.container}>
-          <StatusBar
-            barStyle="dark-content"
-            backgroundColor={Colors.light.white}
-          />
           <View style={styles.header}>
             <BackButton
               onPress={handleBackPress}
@@ -99,13 +91,8 @@ const CheckSectionsScreen = observer(() => {
   }
 
   return (
-    <SafeAreaWrapper>
+    <SafeAreaWrapper backgroundColor={Colors.light.inputBgAlt}>
       <View style={styles.container}>
-        <StatusBar
-          barStyle="dark-content"
-          backgroundColor={Colors.light.white}
-        />
-
         <View style={styles.header}>
           <BackButton
             onPress={handleBackPress}
@@ -132,7 +119,7 @@ const CheckSectionsScreen = observer(() => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.light.background,
+    backgroundColor: Colors.light.inputBgAlt,
   },
   header: {
     paddingHorizontal: Spacing.xl,

@@ -1,7 +1,7 @@
 import LocationService from "@/src/services/location/LocationService";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { StyleSheet, TouchableOpacity, View } from "react-native";
+import { Animated, StyleSheet, TouchableOpacity, View } from "react-native";
 import {
   Camera,
   useCameraDevice,
@@ -30,6 +30,9 @@ const CameraScreen: React.FC = () => {
   const [isTakingPhoto, setIsTakingPhoto] = useState(false);
   const [accuracy, setAccuracy] = useState<number | null>(null);
   const [jam, setJam] = useState<boolean>(false);
+  const takingPhotoLock = useRef(false);
+  const pulse = useRef(new Animated.Value(1)).current;
+  const AnimatedTouchable = Animated.createAnimatedComponent(TouchableOpacity);
 
   useEffect(() => {
     (async () => {
@@ -39,7 +42,9 @@ const CameraScreen: React.FC = () => {
     })();
   }, [hasPermission, requestPermission]);
 
+  // Запрашиваем геолокацию и запускаем трекинг только после того, как доступ к камере уже есть
   useEffect(() => {
+    if (!hasPermission) return;
     let active = true;
     (async () => {
       await LocationService.requestPermissions();
@@ -54,16 +59,23 @@ const CameraScreen: React.FC = () => {
     return () => {
       active = false;
     };
-  }, []);
+  }, [hasPermission]);
 
   const onClose = useCallback(() => {
     navigation.goBack();
   }, [navigation]);
 
   const onTakePhoto = useCallback(async () => {
-    if (!cameraRef.current || !device || !hasPermission || isTakingPhoto)
+    if (
+      takingPhotoLock.current ||
+      !cameraRef.current ||
+      !device ||
+      !hasPermission ||
+      isTakingPhoto
+    )
       return;
     try {
+      takingPhotoLock.current = true;
       setIsTakingPhoto(true);
       const photo = await cameraRef.current.takePhoto({
         qualityPrioritization: "balanced",
@@ -81,6 +93,7 @@ const CameraScreen: React.FC = () => {
       console.error(e);
     } finally {
       setIsTakingPhoto(false);
+      takingPhotoLock.current = false;
     }
   }, [
     device,
@@ -93,9 +106,35 @@ const CameraScreen: React.FC = () => {
     stepIndex,
   ]);
 
+  useEffect(() => {
+    let loop: Animated.CompositeAnimation | null = null;
+    if (isTakingPhoto) {
+      loop = Animated.loop(
+        Animated.sequence([
+          Animated.timing(pulse, {
+            toValue: 0.92,
+            duration: 320,
+            useNativeDriver: true,
+          }),
+          Animated.timing(pulse, {
+            toValue: 1,
+            duration: 320,
+            useNativeDriver: true,
+          }),
+        ])
+      );
+      loop.start();
+    } else {
+      pulse.setValue(1);
+    }
+    return () => {
+      if (loop) loop.stop();
+    };
+  }, [isTakingPhoto, pulse]);
+
   if (!device) {
     return (
-      <SafeAreaWrapper>
+      <SafeAreaWrapper backgroundColor={Colors.light.inputBgAlt}>
         <View style={styles.center}>
           <Text variant="body">Камера недоступна</Text>
           <Button title="Закрыть" onPress={onClose} style={styles.actionBtn} />
@@ -106,7 +145,7 @@ const CameraScreen: React.FC = () => {
 
   if (!hasPermission) {
     return (
-      <SafeAreaWrapper>
+      <SafeAreaWrapper backgroundColor={Colors.light.inputBgAlt}>
         <View style={styles.center}>
           <Text variant="body">Требуется доступ к камере</Text>
           <Button
@@ -126,7 +165,7 @@ const CameraScreen: React.FC = () => {
   }
 
   return (
-    <SafeAreaWrapper>
+    <SafeAreaWrapper backgroundColor={Colors.light.inputBgAlt}>
       <View style={styles.container}>
         <Camera
           ref={cameraRef}
@@ -152,17 +191,18 @@ const CameraScreen: React.FC = () => {
         )}
 
         <View style={styles.controls}>
-          <TouchableOpacity
+          <AnimatedTouchable
             onPress={onTakePhoto}
             activeOpacity={0.7}
             disabled={isTakingPhoto}
             style={[
               styles.shutterOuter,
               isTakingPhoto && styles.shutterDisabled,
+              { transform: [{ scale: pulse }] },
             ]}
           >
             <View style={styles.shutterInner} />
-          </TouchableOpacity>
+          </AnimatedTouchable>
         </View>
       </View>
     </SafeAreaWrapper>

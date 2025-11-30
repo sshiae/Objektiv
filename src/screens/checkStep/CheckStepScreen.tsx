@@ -1,8 +1,16 @@
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { observer } from "mobx-react-lite";
 import React, { useEffect } from "react";
-import { ScrollView, StatusBar, StyleSheet, View } from "react-native";
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ReviewTemplateField } from "../../@types/graphql/Types";
+import DismissKeyboardView from "../../components/DismissKeyboardView";
 import {
   BackButton,
   Button,
@@ -20,6 +28,7 @@ const CheckStepScreen = observer(() => {
   const { checkStepStore } = useStore();
   const route = useRoute();
   const navigation = useNavigation<any>();
+  const insets = useSafeAreaInsets();
   const { reviewId, sectionId, stepIndex } = route.params as {
     reviewId: number;
     sectionId: number;
@@ -121,12 +130,8 @@ const CheckStepScreen = observer(() => {
 
   if (checkStepStore.loading) {
     return (
-      <SafeAreaWrapper>
+      <SafeAreaWrapper backgroundColor={Colors.light.inputBgAlt}>
         <View style={styles.container}>
-          <StatusBar
-            barStyle="dark-content"
-            backgroundColor={Colors.light.white}
-          />
           <View style={styles.header}>
             <BackButton
               onPress={handleBack}
@@ -147,12 +152,8 @@ const CheckStepScreen = observer(() => {
 
   if (checkStepStore.networkError || !checkStepStore.stepData) {
     return (
-      <SafeAreaWrapper>
+      <SafeAreaWrapper backgroundColor={Colors.light.inputBgAlt}>
         <View style={styles.container}>
-          <StatusBar
-            barStyle="dark-content"
-            backgroundColor={Colors.light.white}
-          />
           <View style={styles.header}>
             <BackButton
               onPress={handleBack}
@@ -178,14 +179,11 @@ const CheckStepScreen = observer(() => {
     );
   }
 
-  return (
-    <SafeAreaWrapper>
-      <View style={styles.container}>
-        <StatusBar
-          barStyle="dark-content"
-          backgroundColor={Colors.light.white}
-        />
+  const FOOTER_HEIGHT = Spacing.lg * 2 + 48; // padding vertical + button height
 
+  return (
+    <SafeAreaWrapper backgroundColor={Colors.light.inputBgAlt}>
+      <DismissKeyboardView style={styles.container}>
         <View style={styles.header}>
           <Text variant="h1" style={styles.headerTitle}>
             Шаг {stepIndex + 1} из {checkStepStore.totalSteps}
@@ -196,42 +194,66 @@ const CheckStepScreen = observer(() => {
           <View style={styles.progressDots}>{renderProgressDots()}</View>
         </View>
 
-        <ScrollView
-          style={styles.formContainer}
-          showsVerticalScrollIndicator={false}
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+          style={{ flex: 1 }}
+          keyboardVerticalOffset={insets.top + 16}
         >
-          {checkStepStore.stepData?.fields.map((field: ReviewTemplateField) => {
-            const fid = field.id.toString();
-            const fval = checkStepStore.formData[fid];
-            console.log("[CheckStepScreen.renderField]", {
-              id: fid,
-              type: field.type,
-              hasValue: fval !== undefined && fval !== null,
-              valuePreview:
-                typeof fval === "string"
-                  ? fval
-                  : Array.isArray(fval)
-                  ? `array[len=${fval.length}]`
-                  : typeof fval,
-            });
-            return (
-              <DynamicField
-                key={fid}
-                type={field.type as any}
-                title={field.title}
-                parameters={field.parameters}
-                isRequired={field.isRequired}
-                fieldId={fid}
-                context={{ reviewId, sectionId, stepIndex }}
-                value={fval}
-                onChange={(value) => handleFieldChange(fid, value)}
-                error={checkStepStore.errors[fid]}
-              />
-            );
-          })}
-        </ScrollView>
+          <ScrollView
+            style={styles.formContainer}
+            contentContainerStyle={{
+              paddingBottom: FOOTER_HEIGHT + insets.bottom,
+            }}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
+            {checkStepStore.stepData?.fields.map(
+              (field: ReviewTemplateField) => {
+                const fid = field.id.toString();
+                const fval = checkStepStore.formData[fid];
+                console.log("[CheckStepScreen.renderField]", {
+                  id: fid,
+                  type: field.type,
+                  hasValue: fval !== undefined && fval !== null,
+                  valuePreview:
+                    typeof fval === "string"
+                      ? fval
+                      : Array.isArray(fval)
+                      ? `array[len=${fval.length}]`
+                      : typeof fval,
+                });
+                return (
+                  <DynamicField
+                    key={fid}
+                    type={field.type as any}
+                    title={field.title}
+                    parameters={field.parameters}
+                    isRequired={field.isRequired}
+                    fieldId={fid}
+                    context={{ reviewId, sectionId, stepIndex }}
+                    value={fval}
+                    onChange={(value) => handleFieldChange(fid, value)}
+                    error={checkStepStore.errors[fid]}
+                  />
+                );
+              }
+            )}
+          </ScrollView>
+        </KeyboardAvoidingView>
 
-        <View style={styles.buttonContainer}>
+        <View
+          style={[
+            styles.buttonContainer,
+            {
+              position: "absolute",
+              left: 0,
+              right: 0,
+              bottom: 0,
+              paddingBottom: Spacing.lg + insets.bottom,
+              backgroundColor: Colors.light.inputBgAlt,
+            },
+          ]}
+        >
           <Button
             title="Назад"
             variant="secondary"
@@ -244,7 +266,7 @@ const CheckStepScreen = observer(() => {
             style={styles.nextButton}
           />
         </View>
-      </View>
+      </DismissKeyboardView>
     </SafeAreaWrapper>
   );
 });
@@ -252,7 +274,7 @@ const CheckStepScreen = observer(() => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.light.background,
+    backgroundColor: Colors.light.inputBgAlt,
   },
   header: {
     paddingHorizontal: Spacing.xl,

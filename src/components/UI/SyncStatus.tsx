@@ -98,7 +98,7 @@ const SyncStatus: React.FC<SyncStatusProps> = ({
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: Colors.light.muted,
+    backgroundColor: Colors.light.white,
     padding: 12,
     borderRadius: 8,
     marginVertical: 8,

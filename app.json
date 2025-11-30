@@ -36,7 +36,6 @@
     "plugins": [
       "expo-localization",
       "expo-secure-store",
-      "expo-web-browser",
       [
         "react-native-vision-camera",
         {

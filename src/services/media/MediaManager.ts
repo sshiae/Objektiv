@@ -1,8 +1,7 @@
-import CryptoJS from "crypto-js";
-import * as ExpoCrypto from "expo-crypto";
 import * as FileSystem from "expo-file-system/legacy";
 import * as ImageManipulator from "expo-image-manipulator";
 import * as SecureStore from "expo-secure-store";
+import crypto from "react-native-quick-crypto";
 
 export type EncryptedMediaItem = {
   id: string;
@@ -12,6 +11,11 @@ export type EncryptedMediaItem = {
   sizeBytes: number;
   mimeType: string;
   thumbPath?: string;
+  // Integrity fields (no encryption; HMAC to prevent tampering)
+  md5?: string;
+  signature?: string;
+  originalMd5?: string;
+  originalSignature?: string;
   location?: {
     latitude: number;
     longitude: number;
@@ -42,7 +46,7 @@ async function ensureMediaDir(): Promise<void> {
 async function getOrCreateKey(): Promise<string> {
   let key: string | null = await SecureStore.getItemAsync(SECURE_KEY_ID);
   if (!key || typeof key !== "string") {
-    const bytes: Uint8Array = await ExpoCrypto.getRandomBytesAsync(32);
+    const bytes: Uint8Array = crypto.randomBytes(32);
     const newKey = Array.from(bytes)
       .map((b: number) => b.toString(16).padStart(2, "0"))
       .join("");
@@ -115,41 +119,62 @@ function fileExtFromMime(mime: string): string {
   return ".jpg";
 }
 
-async function encryptBase64ToFile(
-  base64: string,
-  outFilePath: string
-): Promise<number> {
-  const keyHex = await getOrCreateKey();
-  const keyWordArray = CryptoJS.enc.Hex.parse(keyHex);
-  const ivHex = CryptoJS.SHA256(outFilePath)
-    .toString(CryptoJS.enc.Hex)
-    .slice(0, 32);
-  const ivWordArray = CryptoJS.enc.Hex.parse(ivHex);
-  const cipherText = CryptoJS.AES.encrypt(base64, keyWordArray, {
-    iv: ivWordArray,
-  }).toString();
-  await FileSystem.writeAsStringAsync(outFilePath, cipherText, {
-    encoding: "utf8" as any,
-  });
-  const info = await FileSystem.getInfoAsync(outFilePath);
-  return info.exists && (info as any).size ? Number((info as any).size) : 0;
+// Fast integrity helpers (no encryption)
+async function computeFileMd5(
+  uri: string
+): Promise<{ md5: string; size: number }> {
+  const info = await FileSystem.getInfoAsync(uri, { md5: true } as any);
+  const size = (info as any).size ? Number((info as any).size) : 0;
+  return { md5: (info as any).md5 || "", size };
 }
 
-async function decryptFileToBase64(filePath: string): Promise<string> {
+async function signIntegrity(payload: string): Promise<string> {
   const keyHex = await getOrCreateKey();
-  const keyWordArray = CryptoJS.enc.Hex.parse(keyHex);
-  const encrypted = await FileSystem.readAsStringAsync(filePath, {
+  const keyBytes = hexToBytes(keyHex);
+  const hmac = crypto.createHmac("sha256", keyBytes);
+  hmac.update(payload);
+  return hmac.digest("hex");
+}
+
+function buildIntegrityPayload(params: {
+  id: string;
+  md5: string;
+  size: number;
+  mimeType: string;
+  kind: "compressed" | "original";
+}): string {
+  return `${params.id}|${params.kind}|${params.mimeType}|${params.size}|${params.md5}`;
+}
+
+function hexToBytes(hex: string): Uint8Array {
+  const clean = hex.startsWith("0x") ? hex.slice(2) : hex;
+  const arr = new Uint8Array(clean.length / 2);
+  for (let i = 0; i < clean.length; i += 2) {
+    arr[i / 2] = parseInt(clean.slice(i, i + 2), 16);
+  }
+  return arr;
+}
+
+async function decryptLegacyFileToBase64(filePath: string): Promise<string> {
+  const keyHex = await getOrCreateKey();
+  const keyBytes = hexToBytes(keyHex);
+  const ivHex = crypto
+    .createHash("sha256")
+    .update(filePath)
+    .digest("hex")
+    .slice(0, 32);
+  const ivBytes = hexToBytes(ivHex);
+  const encryptedBase64 = await FileSystem.readAsStringAsync(filePath, {
     encoding: "utf8" as any,
   });
-  const ivHex = CryptoJS.SHA256(filePath)
-    .toString(CryptoJS.enc.Hex)
-    .slice(0, 32);
-  const ivWordArray = CryptoJS.enc.Hex.parse(ivHex);
-  const bytes = CryptoJS.AES.decrypt(encrypted, keyWordArray, {
-    iv: ivWordArray,
-  });
-  const base64 = bytes.toString(CryptoJS.enc.Utf8);
-  return base64;
+  const decipher: any = (crypto as any).createDecipheriv(
+    "aes-256-cbc",
+    keyBytes,
+    ivBytes
+  );
+  let decrypted = decipher.update(encryptedBase64, "base64", "utf8");
+  decrypted += decipher.final("utf8");
+  return decrypted;
 }
 
 export default class MediaManager {
@@ -162,6 +187,7 @@ export default class MediaManager {
     return `${params.reviewId}_${params.sectionId}_${params.stepIndex}_${params.fieldId}`;
   }
 
+  // Backward-compatible name, but now stores RAW files + HMAC signatures (no base64 AES)
   static async addEncryptedImage(params: {
     fieldKey: string;
     localFileUri: string;
@@ -176,41 +202,65 @@ export default class MediaManager {
   }): Promise<EncryptedMediaItem> {
     await ensureMediaDir();
     const id = generateId();
-    const targetPath = `${MEDIA_ROOT_DIR}${id}.enc`;
-    const originalEncPath = `${MEDIA_ROOT_DIR}${id}_orig.enc`;
-    const compressedUri = await compressForStorage(params.localFileUri);
-    const base64 = await FileSystem.readAsStringAsync(compressedUri, {
-      encoding: "base64" as any,
-    });
-    const sizeBytes = await encryptBase64ToFile(base64, targetPath);
-
-    try {
-      const originalBase64 = await FileSystem.readAsStringAsync(
-        params.localFileUri,
-        { encoding: "base64" as any }
-      );
-      await encryptBase64ToFile(originalBase64, originalEncPath);
-    } catch {
-      // If original encryption fails, continue with compressed only
-    }
-
     const mimeType = guessMimeTypeFromPath(params.localFileUri);
+    const ext = fileExtFromMime(mimeType);
+
+    // Compressed copy
+    const compressedUri = await compressForStorage(params.localFileUri);
+    const targetPath = `${MEDIA_ROOT_DIR}${id}${ext}`;
+    await FileSystem.copyAsync({ from: compressedUri, to: targetPath });
+    const { md5, size } = await computeFileMd5(targetPath);
+    const signature = await signIntegrity(
+      buildIntegrityPayload({ id, md5, size, mimeType, kind: "compressed" })
+    );
+
+    // Original copy (optional but preferred)
+    const originalPath = `${MEDIA_ROOT_DIR}${id}_orig${ext}`;
+    try {
+      await FileSystem.copyAsync({
+        from: params.localFileUri,
+        to: originalPath,
+      });
+    } catch {
+      // If copy fails, continue with compressed only
+    }
+    const originalInfo = (await ensureFileExists(originalPath))
+      ? await computeFileMd5(originalPath)
+      : { md5: "", size: 0 };
+    const originalSignature = originalInfo.md5
+      ? await signIntegrity(
+          buildIntegrityPayload({
+            id,
+            md5: originalInfo.md5,
+            size: originalInfo.size,
+            mimeType,
+            kind: "original",
+          })
+        )
+      : undefined;
+
+    // Thumbnail
     const thumbPath = `${MEDIA_ROOT_DIR}${id}_thumb.jpg`;
     try {
       await createThumbnail(params.localFileUri, thumbPath);
     } catch {
       // ignore thumbnail failures
     }
+
     const item: EncryptedMediaItem = {
       id,
       path: targetPath,
-      originalPath: (await ensureFileExists(originalEncPath))
-        ? originalEncPath
+      originalPath: (await ensureFileExists(originalPath))
+        ? originalPath
         : undefined,
       createdAt: Date.now(),
-      sizeBytes,
+      sizeBytes: size,
       mimeType,
       thumbPath: (await ensureFileExists(thumbPath)) ? thumbPath : undefined,
+      md5,
+      signature,
+      originalMd5: originalInfo.md5 || undefined,
+      originalSignature,
       location: params.location,
     };
 
@@ -261,7 +311,15 @@ export default class MediaManager {
     if (item.thumbPath && (await ensureFileExists(item.thumbPath))) {
       return `file://${item.thumbPath}`;
     }
-    const base64 = await decryptFileToBase64(item.path);
+    // Backward compatibility: decrypt legacy .enc files
+    if (item.path.endsWith(".enc")) {
+      const base64 = await decryptLegacyFileToBase64(item.path);
+      return `data:${item.mimeType};base64,${base64}`;
+    }
+    // Non-legacy: read as base64 only when needed for data URI
+    const base64 = await FileSystem.readAsStringAsync(item.path, {
+      encoding: "base64" as any,
+    });
     return `data:${item.mimeType};base64,${base64}`;
   }
 
@@ -271,13 +329,20 @@ export default class MediaManager {
     }
     const previewOut = `${MEDIA_ROOT_DIR}${item.id}_thumb.jpg`;
     try {
-      const base64 = await decryptFileToBase64(item.path);
-      const tmp = `${MEDIA_ROOT_DIR}${item.id}_tmp_in.jpg`;
-      await FileSystem.writeAsStringAsync(tmp, base64, {
-        encoding: "base64" as any,
-      });
-      await createThumbnail(tmp, previewOut);
-      await FileSystem.deleteAsync(tmp, { idempotent: true });
+      let sourceUri = item.path;
+      // if legacy encrypted
+      if (sourceUri.endsWith(".enc")) {
+        const base64 = await decryptLegacyFileToBase64(sourceUri);
+        const tmp = `${MEDIA_ROOT_DIR}${item.id}_tmp_in.jpg`;
+        await FileSystem.writeAsStringAsync(tmp, base64, {
+          encoding: "base64" as any,
+        });
+        sourceUri = tmp;
+        await createThumbnail(sourceUri, previewOut);
+        await FileSystem.deleteAsync(tmp, { idempotent: true });
+        return `file://${previewOut}`;
+      }
+      await createThumbnail(sourceUri, previewOut);
       return `file://${previewOut}`;
     } catch {
       return await this.getPreviewDataUri(item);
@@ -308,12 +373,67 @@ export default class MediaManager {
 
   static async getFullResUri(item: EncryptedMediaItem): Promise<string> {
     const sourcePath = item.originalPath || item.path;
-    const base64 = await decryptFileToBase64(sourcePath);
-    const ext = fileExtFromMime(item.mimeType);
-    const out = `${MEDIA_ROOT_DIR}${item.id}_full${ext}`;
-    await FileSystem.writeAsStringAsync(out, base64, {
-      encoding: "base64" as any,
+    // Legacy encrypted file case:
+    if (sourcePath.endsWith(".enc")) {
+      const base64 = await decryptLegacyFileToBase64(sourcePath);
+      const ext = fileExtFromMime(item.mimeType);
+      const out = `${MEDIA_ROOT_DIR}${item.id}_full${ext}`;
+      await FileSystem.writeAsStringAsync(out, base64, {
+        encoding: "base64" as any,
+      });
+      return `file://${out}`;
+    }
+    // Non-legacy: already a file URI
+    return `file://${sourcePath}`;
+  }
+
+  static async verifyIntegrity(item: EncryptedMediaItem): Promise<boolean> {
+    try {
+      // Verify compressed
+      if (item.signature && item.md5) {
+        const { md5, size } = await computeFileMd5(item.path);
+        const expected = await signIntegrity(
+          buildIntegrityPayload({
+            id: item.id,
+            md5,
+            size,
+            mimeType: item.mimeType,
+            kind: "compressed",
+          })
+        );
+        if (expected !== item.signature) return false;
+      }
+      // Verify original if present
+      if (item.originalPath && item.originalSignature && item.originalMd5) {
+        const { md5, size } = await computeFileMd5(item.originalPath);
+        const expected = await signIntegrity(
+          buildIntegrityPayload({
+            id: item.id,
+            md5,
+            size,
+            mimeType: item.mimeType,
+            kind: "original",
+          })
+        );
+        if (expected !== item.originalSignature) return false;
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  static async listItemsForReview(
+    reviewId: number
+  ): Promise<EncryptedMediaItem[]> {
+    const index = await readIndex();
+    const prefix = `${reviewId}_`;
+    const items: EncryptedMediaItem[] = [];
+    Object.entries(index).forEach(([key, value]) => {
+      if (key.startsWith(prefix) && Array.isArray(value)) {
+        items.push(...value);
+      }
     });
-    return `file://${out}`;
+    return items;
   }
 }

@@ -4,7 +4,6 @@ import React, { useCallback, useEffect } from "react";
 import {
   ActivityIndicator,
   FlatList,
-  StatusBar,
   StyleSheet,
   TouchableOpacity,
   View,
@@ -114,7 +113,13 @@ const ChecksListScreen = observer(() => {
   const handleStatusChange = useCallback(
     async (reviewId: number, newStatus: ReviewStatus) => {
       try {
-        await checksStore.updateReviewStatus(reviewId, newStatus);
+        if (newStatus === "in_progress") {
+          await checksStore.startReview(reviewId);
+        } else if (newStatus === "uploading") {
+          await checksStore.completeReview(reviewId);
+        } else {
+          await checksStore.updateReviewStatus(reviewId, newStatus);
+        }
       } catch (error) {
         console.error("Error changing review status:", error);
       }
@@ -169,12 +174,8 @@ const ChecksListScreen = observer(() => {
 
   if (checksStore.loading) {
     return (
-      <SafeAreaWrapper>
+      <SafeAreaWrapper backgroundColor={Colors.light.inputBgAlt}>
         <View style={styles.container}>
-          <StatusBar
-            barStyle="dark-content"
-            backgroundColor={Colors.light.white}
-          />
           <View style={styles.center}>
             <Text variant="body">Загрузка...</Text>
           </View>
@@ -185,12 +186,8 @@ const ChecksListScreen = observer(() => {
 
   if (checksStore.networkError) {
     return (
-      <SafeAreaWrapper>
+      <SafeAreaWrapper backgroundColor={Colors.light.inputBgAlt}>
         <View style={styles.container}>
-          <StatusBar
-            barStyle="dark-content"
-            backgroundColor={Colors.light.white}
-          />
           <View style={styles.center}>
             <Text variant="body" style={styles.errorText}>
               {checksStore.networkError}
@@ -207,13 +204,8 @@ const ChecksListScreen = observer(() => {
   }
 
   return (
-    <SafeAreaWrapper>
+    <SafeAreaWrapper backgroundColor={Colors.light.inputBgAlt}>
       <View style={styles.container}>
-        <StatusBar
-          barStyle="dark-content"
-          backgroundColor={Colors.light.white}
-        />
-
         <View style={styles.filterSection}>
           <Text variant="subtitle" style={styles.filterTitle}>
             Фильтр по статусу
@@ -252,7 +244,7 @@ const ChecksListScreen = observer(() => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.light.background,
+    backgroundColor: Colors.light.inputBgAlt,
     paddingHorizontal: Spacing.lg,
     marginTop: Spacing.xxxl,
   },

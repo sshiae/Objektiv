@@ -23,6 +23,9 @@ export interface Review {
   uuid: string;
   templateId: number;
   status: ReviewStatus;
+  expectedFieldsCount?: number;
+  expectedLocationsCount?: number;
+  expectedFilesCount?: number;
   userId?: number;
   objectId: number;
   parentReviewId?: number;

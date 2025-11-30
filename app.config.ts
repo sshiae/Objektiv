@@ -47,7 +47,6 @@ export default (): ExpoConfig => ({
   plugins: [
     "expo-localization",
     "expo-secure-store",
-    "expo-web-browser",
     [
       "expo-notifications",
       {

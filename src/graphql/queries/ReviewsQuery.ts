@@ -24,6 +24,9 @@ export const GET_REVIEWS = gql`
       nodes {
         id
         status
+        expectedFieldsCount
+        expectedLocationsCount
+        expectedFilesCount
         template {
           id
           title
@@ -65,6 +68,9 @@ export const GET_REVIEWS_WITH_STATUS = gql`
       nodes {
         id
         status
+        expectedFieldsCount
+        expectedLocationsCount
+        expectedFilesCount
         template {
           id
           title
@@ -86,6 +92,9 @@ export const GET_REVIEW_BY_ID = gql`
       id
       status
       templateId
+      expectedFieldsCount
+      expectedLocationsCount
+      expectedFilesCount
       fields {
         id
         reviewId

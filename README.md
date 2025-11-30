@@ -188,6 +188,87 @@ npx expo run:android
 npx expo run:ios
 ```
 
+## 🐛 Отладка (Debugging)
+
+### Способ 1: Chrome DevTools через VS Code (рекомендуется)
+
+1. **Запуск приложения**:
+   ```bash
+   # В первом терминале - запустите Metro bundler
+   npm start
+   
+   # Во втором терминале - запустите Android приложение
+   npm run android
+   ```
+
+2. **Включите Remote Debugging**:
+   - На эмуляторе: нажмите `Ctrl + M` (или `Cmd + M` на Mac)
+   - На физическом устройстве: встряхните устройство или выполните:
+     ```bash
+     adb shell input keyevent 82
+     ```
+   - В меню выберите **"Debug"** или **"Debug JS Remotely"**
+   - Это откроет Chrome DevTools автоматически
+
+3. **Подключение VS Code**:
+   - В VS Code нажмите **F5** или перейдите в "Run and Debug" (Ctrl+Shift+D)
+   - Выберите конфигурацию **"Debug Android (Chrome DevTools)"**
+   - Нажмите "Start Debugging"
+   - VS Code подключится к Chrome DevTools
+
+4. **Использование брейкпоинтов**:
+   - Поставьте брейкпоинт: кликните слева от номера строки в VS Code (красная точка)
+   - В коде можно также использовать `debugger;`:
+     ```typescript
+     const handleSubmit = () => {
+       debugger; // Выполнение остановится здесь
+       console.log("This will execute after breakpoint");
+     };
+     ```
+   - Когда выполнение дойдёт до брейкпоинта, VS Code остановится
+   - Используйте панель управления:
+     - **F10** (Step Over) - шаг через строку
+     - **F11** (Step Into) - войти в функцию
+     - **Shift+F11** (Step Out) - выйти из функции
+     - **F5** (Continue) - продолжить выполнение
+   - В панели "Variables" видите все переменные и их значения
+   - В "Watch" можете добавить выражения для отслеживания (например: `user.name`, `items.length`)
+   - В "Call Stack" видите цепочку вызовов функций
+
+### Способ 2: Прямое использование Chrome DevTools
+
+1. **Запустите приложение** и включите Remote Debugging (как в Способе 1, шаг 2)
+2. **Откройте Chrome** и перейдите на `chrome://inspect`
+3. Найдите ваше приложение и нажмите **"inspect"**
+4. В Chrome DevTools:
+   - Перейдите на вкладку **"Sources"**
+   - Найдите ваш файл (Ctrl+P для поиска)
+   - Поставьте брейкпоинт кликом слева от номера строки
+   - Используйте кнопки управления выполнением или горячие клавиши
+
+### Способ 3: React Native Debugger (standalone приложение)
+
+1. **Установите React Native Debugger**:
+   - Скачайте с [GitHub](https://github.com/jhen0409/react-native-debugger/releases)
+   - Или через Chocolatey: `choco install react-native-debugger`
+
+2. **Запуск**:
+   - Запустите React Native Debugger
+   - Включите Remote Debugging в приложении (как в Способе 1, шаг 2)
+   - Debugger автоматически подключится
+
+3. **Использование**:
+   - Интерфейс похож на Chrome DevTools, но оптимизирован для React Native
+   - Поддерживает Redux DevTools и React DevTools
+   - Брейкпоинты работают так же, как в Chrome DevTools
+
+### Советы по отладке
+
+- **Source Maps**: Убедитесь, что source maps включены (уже в конфигурации)
+- **Hot Reload**: После изменения кода приложение автоматически перезагрузится
+- **Console.log**: Для быстрой проверки используйте `console.log()`, логи видны в терминале Metro или Chrome DevTools
+- **React Native Debugger**: Для расширенных возможностей установите standalone приложение [React Native Debugger](https://github.com/jhen0409/react-native-debugger)
+
 ## 🧪 Troubleshooting
 
 ```bash

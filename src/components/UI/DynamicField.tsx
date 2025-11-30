@@ -2,6 +2,7 @@ import MediaManager, {
   EncryptedMediaItem,
 } from "@/src/services/media/MediaManager";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
+import * as Haptics from "expo-haptics";
 import { Image } from "expo-image";
 import React, { useCallback, useEffect, useState } from "react";
 import {
@@ -68,7 +69,9 @@ const DynamicField: React.FC<DynamicFieldProps> = ({
     console.log("[DynamicField] value changed", { fieldId, type, value });
   }, [value, fieldId, type]);
 
-  const loadMedia = useCallback(async () => {
+  const loadMedia = useCallback(async (): Promise<
+    EncryptedMediaItem[] | void
+  > => {
     if (!context || !fieldId) return;
     const fieldKey = MediaManager.buildFieldKey({
       reviewId: context.reviewId,
@@ -87,18 +90,30 @@ const DynamicField: React.FC<DynamicFieldProps> = ({
       fieldKey,
       items: list.length,
     });
-    if (list.length > 0) {
-      onChange(list.map((i: EncryptedMediaItem) => i.id));
-    }
-  }, [context, fieldId, onChange]);
+    return list;
+  }, [context, fieldId]);
 
-  useEffect(() => {
-    loadMedia();
-  }, [loadMedia]);
+  // Initial and focus-based reload handled via useFocusEffect below
 
   useFocusEffect(
     useCallback(() => {
-      loadMedia();
+      (async () => {
+        const list = (await loadMedia()) as EncryptedMediaItem[] | void;
+        if (!list) return;
+        // Sync form value if changed (without causing loops)
+        try {
+          const nextIds = list.map((i) => i.id);
+          const prevIds: string[] = Array.isArray(value)
+            ? (value as string[])
+            : [];
+          const equal =
+            prevIds.length === nextIds.length &&
+            prevIds.every((id, idx) => id === nextIds[idx]);
+          if (!equal) {
+            onChange(nextIds);
+          }
+        } catch {}
+      })();
       return () => {};
     }, [loadMedia])
   );
@@ -158,6 +173,24 @@ const DynamicField: React.FC<DynamicFieldProps> = ({
             setOpening(false);
           }
         }}
+        onLongPress={async () => {
+          try {
+            await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+          } catch {}
+          AppAlert.alert({
+            type: "warning",
+            title: "Удалить фото?",
+            message: "Это действие нельзя отменить.",
+            buttons: [
+              { text: "Отмена", variant: "primary" },
+              {
+                text: "Удалить",
+                variant: "primary",
+                onPress: onDelete,
+              },
+            ],
+          });
+        }}
         disabled={opening}
         activeOpacity={0.8}
       >
@@ -173,9 +206,6 @@ const DynamicField: React.FC<DynamicFieldProps> = ({
             <ActivityIndicator size="small" color={Colors.light.white} />
           </View>
         )}
-        <TouchableOpacity style={styles.thumbRemove} onPress={onDelete}>
-          <Text style={styles.thumbRemoveText}>✕</Text>
-        </TouchableOpacity>
       </TouchableOpacity>
     );
   };
